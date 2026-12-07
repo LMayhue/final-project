@@ -4,26 +4,11 @@ CS 2610 final project. Customers of Durk's Plumbing Supply build a parts order o
 
 **Stack:** React (Vite, React Router) single-page app → Express JSON API → PostgreSQL. Express renders only the first page (`server/views/index.handlebars`), which loads the React app; React renders everything else.
 
-> **Status:** This is the course starter template. It has working login/register and sessions, and none of the Durk's features yet. This README will be updated as features are built.
+> **Status:** Starting point from the course starter template, with its migrations removed. The login/register code is still there, but it won't work until migrations create the `users` and `sessions` tables. None of the Durk's features are built yet. This README will be updated as features are built.
 
 ## Setup
 
 **Prerequisites:** Node.js/npm and PostgreSQL (with the `psql` client) on your `PATH`.
-
-### Option 1: Setup script (macOS, Linux, WSL)
-
-```bash
-./setup.sh
-```
-
-The script prompts for a project name, description, and database credentials. It then:
-
-1. installs npm packages;
-2. creates the PostgreSQL user and database;
-3. writes `.env`;
-4. runs the migrations.
-
-### Option 2: Manual setup
 
 1. Install packages:
    ```bash
@@ -72,9 +57,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 |---|---|
 | `PROPOSAL.md` | The approved project proposal. This file is never changed. |
 | `README.md` | This file: project overview, setup, how to run, file guide. |
-| `CLAUDE.md` | Coding guidelines for AI agents (React, MVC, and database rules). Comes from the course starter template. |
 | `package.json` | The project's single package file: dependencies for client and server, plus the npm scripts. |
-| `setup.sh` | One-step setup script (see Setup above). |
 | `.env.example` | Template for `.env`, which holds the database URL and ports. `.env` itself is never committed. |
 
 ### Server (`server/`)
@@ -83,7 +66,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `server.js` | Creates the Express app, adds middleware, mounts the API routes, and serves the Handlebars page that loads React. |
 | `db/connection.js` | PostgreSQL connection pool. |
 | `migrate.js` | Migration runner. Applies each new `.sql` file in `migrations/` once, in order, and records it in a `schema_migrations` table. |
-| `migrations/` | SQL files that create the database tables (`001_users.sql`, `002_sessions.sql`). |
+| `migrations/` | Numbered SQL files that create the database tables. Currently empty; `.gitkeep` keeps the folder in git so `npm run migrate` doesn't fail. |
 | `controllers/auth.js` | `/api/auth` routes: register, login, logout, and get current user. |
 | `models/users.js` | Database functions for users and sessions. |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user to each request) and `requireAuth` (returns 401 if not logged in). |
