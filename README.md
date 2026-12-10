@@ -57,6 +57,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 |---|---|
 | `PROPOSAL.md` | The approved project proposal. This file is never changed. |
 | `README.md` | This file: project overview, setup, how to run, file guide. |
+| `CLAUDE.md` | Instructions for Claude Code: course requirements, business rules, code conventions, workflow. |
 | `package.json` | The project's single package file: dependencies for client and server, plus the npm scripts. |
 | `.env.example` | Template for `.env`, which holds the database URL and ports. `.env` itself is never committed. |
 

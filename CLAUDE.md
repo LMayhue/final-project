@@ -1,0 +1,101 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repo.
+
+## Overview
+
+**Durk's Online Ordering** is a solo CS 2610 final project. Customers of Durk's Plumbing Supply (an irrigation and plumbing store) build a parts order online and pick a pickup date, and employees use the site to have the order ready when the customer arrives. There are no prices and no online payment: customers pay in the store.
+
+**Stack:** React single-page app (Vite, React Router v7) → Express API that returns JSON → PostgreSQL (`pg`). Express renders only the first page (`server/views/index.handlebars`), which loads React. React renders everything else.
+
+## Commands
+
+```bash
+npm install
+npm run migrate      # apply new .sql files in server/migrations/
+npm run server-dev   # Express on :3000, auto-restarts
+npm run client-dev   # Vite on :5173
+```
+
+Open the app at **http://localhost:3000**, never at :5173. Cookies and `/api` calls only work on the Express port.
+
+**Tooling:** node and npm are installed in WSL through nvm, not on Windows. Run them with `wsl -d Ubuntu -- bash -ic "cd ~/cs2610/final-project && <cmd>"`. `gh` is installed on Windows, not in WSL.
+
+## Project structure
+
+```
+server/
+  server.js            Express app, middleware, API route mounting, serves the SPA shell
+  db/connection.js     pg pool
+  migrate.js           migration runner (records applied files in schema_migrations)
+  migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
+  controllers/         Express routers, one per resource, mounted under /api/...
+  models/              all SQL lives here; controllers call model functions
+  middleware/auth.js   loadUser (sets req.user from session_id cookie), requireAuth
+  views/index.handlebars  the only server-rendered page
+client/src/
+  main.jsx, App.jsx    entry point and client-side routes
+  pages/               one component per route
+  components/          shared UI
+  contexts/, hooks/    auth context, useAuth, useRequireUser
+```
+
+The README has a guide to every file. Keep it current (see Workflow).
+
+## Course requirements (from instructions.md)
+
+- **SPA only.** Use client-side routing with no full-page reloads. The server must not render pages beyond the initial HTML shell.
+- **The API returns JSON** and is backed by PostgreSQL. The database must stay central to the app, not a trivial add-on.
+- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test-data `.sql` files explained in the README.
+- **`PROPOSAL.md` is the approved proposal. Never edit it.** It defines the scope: build the core features first, then the stretch features.
+- **`README.md` started from the proposal** and must be kept up to date as the project changes.
+- **The user must be able to explain all submitted code.** Prefer clear, conventional code over clever code, and explain anything non-obvious when asked.
+
+## Business rules
+
+These rules come from the original project's design doc and apply unchanged.
+
+**Roles:** guest (browse catalog and Contact page only), customer, employee, admin.
+- **Self-registration (`/register`) only ever creates `guest` accounts.** The server always sets the role; it never comes from the request body. A guest account has the same permissions as a logged-out visitor and can't order. Customers are verified outside the site; only admins can create customer, employee or admin accounts, or change an account's role.
+- Every account, guests included, needs a US 10-digit phone number. Email is optional. Customers also have an account type (city / business / personal; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
+- Customers edit their own email, phone and language. Any logged-in user can change their own password. Admins reset forgotten passwords; there is no "forgot password" flow.
+- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation.**
+
+**Orders:**
+- The cart is saved in the database (`cart_items`). An order copies the cart into `order_items` (variant, quantity, and custom length for cut pipe).
+- Customers can't edit an order after submitting it. Orders can have free-text notes.
+- Statuses: `Submitted → In Progress → Ready → Picked Up`, plus `Cancelled`. Customers can cancel only while an order is `Submitted` or `In Progress`. Staff can cancel at any status except `Picked Up`.
+- Cancelled orders stay visible and are deleted automatically 48 hours after cancellation (stretch).
+- Customers see only their own orders. Employees and admins see all orders, including the customer's phone and language.
+
+**Pickup dates** (date only, server's local time zone; **always validated on the server**, even though the client also limits the date input):
+- Sunday is never a pickup day.
+- Orders placed Monday–Saturday before noon can be picked up the same day. At or after noon, the next pickup day (Saturday afternoon rolls to Monday).
+- Orders placed on Sunday can be picked up Tuesday at the earliest.
+- The pickup date can be at most 14 days after the day the order is placed.
+
+**Size codes** are always shown as inches. They apply to fittings, all pipe (including drainpipe) and Teflon tape, but not to glue, clamps or timers, which are shown as written.
+
+| Code | .25 | .5 | .75 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Size | ⅛" | ¼" | ⅜" | ½" | ¾" | 1" | 1¼" | 1½" | 2" | 2½" | 3" | 4" | 5" (unused) | 6" |
+
+**Notifications (stretch):** a customer gets SMS plus an in-site notification when they submit an order, on every status change, and on any cancellation. Staff get an in-site notification for each new order. SMS is printed to the server console, behind an interface so a real provider (e.g. Twilio) can be added later.
+
+## Code conventions
+
+- Use parameterized SQL only (`$1, $2`), never string concatenation. Keep SQL in `server/models/`.
+- **Enforce permissions on the server** in every route (role and ownership checks). Hiding a button in React doesn't count.
+- Errors come back as `{ error: "message" }` with the right status code (400 / 401 / 403 / 404 / 500).
+- Sessions use random IDs, expire, and live in HTTP-only cookies. Store passwords only as bcrypt hashes.
+- Use React function components and hooks, and load data with `fetch` to relative `/api/...` URLs.
+- **The site must work well on a phone**, for customers on job sites and employees in the warehouse.
+- Don't add npm dependencies without asking.
+
+## Workflow
+
+- **Ask before assuming.** When something is unclear, give the options with a recommendation, and let the user decide.
+- **Update `README.md` as part of every change** that adds, removes or renames files, or changes setup, scripts or features.
+- **Suggest a commit** (with a drafted message) after each working feature, before a big or risky change, and after each bug fix. Commit only when the user approves, and never push unless told to.
+- The user reviews every change and tests by hand in the browser for each role, so say what to click to check a change.
+- `instructions.md` (the assignment text) is gitignored and must stay out of the public repo. `features_to_add.md` holds ideas beyond the proposal. Don't build them unless asked.
