@@ -61,6 +61,12 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `package.json` | The project's single package file: dependencies for client and server, plus the npm scripts. |
 | `.env.example` | Template for `.env`, which holds the database URL and ports. `.env` itself is never committed. |
 
+### Docs (`docs/`)
+| File | Contents |
+|---|---|
+| `features_to_add.md` | Feature ideas beyond the approved proposal. |
+| `instructions.md` | The course's assignment text. Kept locally only; it is gitignored and not in the repo. |
+
 ### Server (`server/`)
 | File | Contents |
 |---|---|

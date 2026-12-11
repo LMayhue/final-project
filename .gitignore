@@ -3,4 +3,4 @@ node_modules/
 client/dist/
 .DS_Store
 .idea/
-instructions.md
+docs/instructions.md

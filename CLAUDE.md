@@ -24,6 +24,7 @@ Open the app at **http://localhost:3000**, never at :5173. Cookies and `/api` ca
 ## Project structure
 
 ```
+docs/                  project notes: instructions.md (assignment text, gitignored), features_to_add.md (ideas beyond the proposal)
 server/
   server.js            Express app, middleware, API route mounting, serves the SPA shell
   db/connection.js     pg pool
@@ -42,7 +43,7 @@ client/src/
 
 The README has a guide to every file. Keep it current (see Workflow).
 
-## Course requirements (from instructions.md)
+## Course requirements (from docs/instructions.md)
 
 - **SPA only.** Use client-side routing with no full-page reloads. The server must not render pages beyond the initial HTML shell.
 - **The API returns JSON** and is backed by PostgreSQL. The database must stay central to the app, not a trivial add-on.
@@ -98,4 +99,4 @@ These rules come from the original project's design doc and apply unchanged.
 - **Update `README.md` as part of every change** that adds, removes or renames files, or changes setup, scripts or features.
 - **Suggest a commit** (with a drafted message) after each working feature, before a big or risky change, and after each bug fix. Commit only when the user approves, and never push unless told to.
 - The user reviews every change and tests by hand in the browser for each role, so say what to click to check a change.
-- `instructions.md` (the assignment text) is gitignored and must stay out of the public repo. `features_to_add.md` holds ideas beyond the proposal. Don't build them unless asked.
+- `docs/instructions.md` (the assignment text) is gitignored and must stay out of the public repo. `docs/features_to_add.md` holds ideas beyond the proposal. Don't build them unless asked.
