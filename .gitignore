@@ -1,6 +1,14 @@
+#Node modules
 node_modules/
+
+#Environment variables and sensitive data
 .env
+
+#Individual doc files
+docs/instructions.md
+docs/signature.md
+
+#Misc
 client/dist/
 .DS_Store
 .idea/
-docs/instructions.md
