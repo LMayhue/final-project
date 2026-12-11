@@ -21,18 +21,22 @@ export async function createUser({ username, email, phone, password }) {
 }
 
 // Returns the full row, including password_hash and active, for login checks.
+// Usernames are matched ignoring case: "LOGAN" finds "Logan".
 export async function findByUsername(username) {
-  const result = await pool.query("SELECT * FROM users WHERE username = $1", [
-    username,
-  ]);
+  const result = await pool.query(
+    "SELECT * FROM users WHERE LOWER(username) = LOWER($1)",
+    [username]
+  );
   return result.rows[0] || null;
 }
 
+// Emails aren't unique, so this returns every account using the email (ignoring case).
 export async function findByEmail(email) {
-  const result = await pool.query("SELECT * FROM users WHERE email = $1", [
-    email,
-  ]);
-  return result.rows[0] || null;
+  const result = await pool.query(
+    `SELECT ${PUBLIC_COLUMNS} FROM users WHERE LOWER(email) = LOWER($1) ORDER BY id`,
+    [email]
+  );
+  return result.rows;
 }
 
 export async function findById(id) {

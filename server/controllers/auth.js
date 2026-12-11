@@ -2,7 +2,6 @@ import express from "express";
 import {
   createUser,
   findByUsername,
-  findByEmail,
   verifyPassword,
   createSession,
   deleteSession,
@@ -37,13 +36,20 @@ async function logIn(res, userId) {
   res.cookie("session_id", sessionId, SESSION_COOKIE_OPTIONS);
 }
 
+// bcrypt only uses the first 72 bytes of a password and silently ignores the
+// rest, so longer passwords are rejected instead of being quietly shortened.
+// (Accented letters and emoji take 2-4 bytes each, so this is bytes, not characters.)
+const MAX_PASSWORD_BYTES = 72;
+
 // POST /api/auth/register
 // Creates a guest account and logs it in. Guests can browse but not order;
 // an admin upgrades them to customer after the store verifies them.
 // The role always comes from the database default ('guest'), never the request.
+// Usernames are unique ignoring case; emails are optional and may be shared.
+// Passwords are case-sensitive, may contain any characters, and are never trimmed.
 router.post("/register", async (req, res) => {
   const username = (req.body.username || "").trim();
-  const password = req.body.password || "";
+  const password = typeof req.body.password === "string" ? req.body.password : "";
   const email = (req.body.email || "").trim() || null; // optional
   const phoneInput = req.body.phone || "";
 
@@ -51,6 +57,12 @@ router.post("/register", async (req, res) => {
     return res
       .status(400)
       .json({ error: "Username, phone number, and password are required." });
+  }
+
+  if (Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES) {
+    return res
+      .status(400)
+      .json({ error: "Password is too long (72 characters at most)." });
   }
 
   const phone = normalizePhone(phoneInput);
@@ -65,20 +77,14 @@ router.post("/register", async (req, res) => {
       return res.status(400).json({ error: "Username is already taken." });
     }
 
-    if (email && (await findByEmail(email))) {
-      return res.status(400).json({ error: "Email is already registered." });
-    }
-
     const user = await createUser({ username, email, phone, password });
     await logIn(res, user.id);
 
     res.status(201).json({ user: publicUser(user) });
   } catch (err) {
-    // 23505 = unique violation: someone took the username/email between our check and the insert.
+    // 23505 = unique violation: someone took the username between our check and the insert.
     if (err.code === "23505") {
-      return res
-        .status(400)
-        .json({ error: "That username or email is already in use." });
+      return res.status(400).json({ error: "Username is already taken." });
     }
     console.error("Registration error:", err);
     res.status(500).json({ error: "Server error." });
@@ -89,7 +95,7 @@ router.post("/register", async (req, res) => {
 // Logs in a user by verifying credentials and setting a session cookie.
 router.post("/login", async (req, res) => {
   const username = (req.body.username || "").trim();
-  const password = req.body.password || "";
+  const password = typeof req.body.password === "string" ? req.body.password : "";
 
   if (!username || !password) {
     return res
@@ -99,7 +105,12 @@ router.post("/login", async (req, res) => {
 
   try {
     const user = await findByUsername(username);
-    const valid = user && (await verifyPassword(password, user.password_hash));
+    // Over-long passwords are never valid (registration rejects them), and checking
+    // them would let bcrypt match on just the first 72 bytes.
+    const valid =
+      user &&
+      Buffer.byteLength(password, "utf8") <= MAX_PASSWORD_BYTES &&
+      (await verifyPassword(password, user.password_hash));
     if (!valid) {
       return res.status(401).json({ error: "Invalid username or password." });
     }

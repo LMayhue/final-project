@@ -58,7 +58,8 @@ These rules come from the original project's design doc and apply unchanged.
 
 **Roles:** guest (browse catalog and Contact page only), customer, employee, admin.
 - **Self-registration (`/register`) only ever creates `guest` accounts.** The server always sets the role; it never comes from the request body. A guest account has the same permissions as a logged-out visitor and can't order. Customers are verified outside the site; only admins can create customer, employee or admin accounts, or change an account's role.
-- Every account, guests included, needs a US 10-digit phone number. Email is optional. Customers also have an account type (city / business / personal; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
+- Usernames are unique ignoring case (`Logan` and `logan` can't both exist) and are matched ignoring case at login; the typed capitalization is kept for display. Passwords are case-sensitive, accept any characters, are never trimmed, and are limited to 72 bytes (bcrypt's limit).
+- Every account, guests included, needs a US 10-digit phone number. Email is optional, compared ignoring case, and may be shared by several accounts. Customers also have an account type (city / business / personal; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
 - Customers edit their own email, phone and language. Any logged-in user can change their own password. Admins reset forgotten passwords; there is no "forgot password" flow.
 - Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation.**
 
