@@ -51,8 +51,8 @@ function Register() {
     <div className="form-page">
       <h2>Register</h2>
       <p>
-        New accounts can browse the catalog. To place orders, contact the store
-        so we can verify your account.
+        New accounts are personal customer accounts. Ordering for a business or
+        city? Contact the store and we'll update your account type.
       </p>
       {error && <p className="error-message">{error}</p>}
       <form onSubmit={handleSubmit}>

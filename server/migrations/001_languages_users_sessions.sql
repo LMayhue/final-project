@@ -13,7 +13,8 @@ INSERT INTO languages (name, sort_order) VALUES
   ('English', 1),
   ('Spanish', 2);
 
--- Every account: guests (self-registered), customers, employees, and admins.
+-- Every account: customers (self-registered accounts are personal customers), employees, and admins.
+-- A visitor who isn't logged in is a "guest" in the app, but that is not a stored role.
 CREATE TABLE users (
   id             SERIAL PRIMARY KEY,
   username       TEXT NOT NULL UNIQUE,
@@ -21,8 +22,8 @@ CREATE TABLE users (
   phone          TEXT NOT NULL                      -- required: exactly 10 digits, US number
                  CHECK (phone ~ '^[0-9]{10}$'),
   password_hash  TEXT NOT NULL,                     -- bcrypt hash, never the plain password
-  role           TEXT NOT NULL DEFAULT 'guest'
-                 CHECK (role IN ('guest', 'customer', 'employee', 'admin')),
+  role           TEXT NOT NULL DEFAULT 'customer'
+                 CHECK (role IN ('customer', 'employee', 'admin')),
   account_type   TEXT
                  CHECK (account_type IN ('city', 'business', 'personal')),
   language_id    INTEGER REFERENCES languages(id) ON DELETE SET NULL,

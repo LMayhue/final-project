@@ -5,15 +5,18 @@ import crypto from "crypto";
 const SALT_ROUNDS = 10;
 
 // The columns that are safe to send to the browser (never password_hash).
-const PUBLIC_COLUMNS = "users.id, users.username, users.email, users.phone, users.role";
+const PUBLIC_COLUMNS =
+  "users.id, users.username, users.email, users.phone, users.role, users.account_type";
 
-// Creates a self-registered account. The role is never passed in: the column
-// defaults to 'guest', so sign-ups can't make themselves customers or staff.
-export async function createUser({ username, email, phone, password }) {
+// Creates a self-registered account: always a 'customer' with a 'personal'
+// account type. Role and account type are written here, never taken from the
+// request, so sign-ups can't make themselves staff or a business/city account.
+// Only an admin can change the account type later.
+export async function createCustomer({ username, email, phone, password }) {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   const result = await pool.query(
-    `INSERT INTO users (username, email, phone, password_hash)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO users (username, email, phone, password_hash, role, account_type)
+     VALUES ($1, $2, $3, $4, 'customer', 'personal')
      RETURNING ${PUBLIC_COLUMNS}`,
     [username, email, phone, passwordHash]
   );

@@ -1,6 +1,6 @@
 import express from "express";
 import {
-  createUser,
+  createCustomer,
   findByUsername,
   verifyPassword,
   createSession,
@@ -27,6 +27,7 @@ function publicUser(user) {
     email: user.email,
     phone: user.phone,
     role: user.role,
+    account_type: user.account_type,
   };
 }
 
@@ -42,9 +43,9 @@ async function logIn(res, userId) {
 const MAX_PASSWORD_BYTES = 72;
 
 // POST /api/auth/register
-// Creates a guest account and logs it in. Guests can browse but not order;
-// an admin upgrades them to customer after the store verifies them.
-// The role always comes from the database default ('guest'), never the request.
+// Creates a customer account with a 'personal' account type and logs it in.
+// Role and account type are always set by the server, never the request; only an
+// admin can change the account type to 'business' or 'city'.
 // Usernames are unique ignoring case; emails are optional and may be shared.
 // Passwords are case-sensitive, may contain any characters, and are never trimmed.
 router.post("/register", async (req, res) => {
@@ -77,7 +78,7 @@ router.post("/register", async (req, res) => {
       return res.status(400).json({ error: "Username is already taken." });
     }
 
-    const user = await createUser({ username, email, phone, password });
+    const user = await createCustomer({ username, email, phone, password });
     await logIn(res, user.id);
 
     res.status(201).json({ user: publicUser(user) });
