@@ -4,7 +4,7 @@ CS 2610 final project. Customers of Durk's Plumbing Supply build a parts order o
 
 **Stack:** React (Vite, React Router) single-page app → Express JSON API → PostgreSQL. Express renders only the first page (`server/views/index.handlebars`), which loads the React app; React renders everything else.
 
-> **Status:** Starting point from the course starter template, with its migrations removed. The login/register code is still there, but it won't work until migrations create the `users` and `sessions` tables. None of the Durk's features are built yet. This README will be updated as features are built.
+> **Status:** The database schema is in place (see `server/migrations/`). The login/register code is still the course template's: registering fails until it's updated to collect a phone number, and no Durk's features are built yet. This README will be updated as features are built.
 
 ## Setup
 
@@ -73,7 +73,10 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `server.js` | Creates the Express app, adds middleware, mounts the API routes, and serves the Handlebars page that loads React. |
 | `db/connection.js` | PostgreSQL connection pool. |
 | `migrate.js` | Migration runner. Applies each new `.sql` file in `migrations/` once, in order, and records it in a `schema_migrations` table. |
-| `migrations/` | Numbered SQL files that create the database tables. Currently empty; `.gitkeep` keeps the folder in git so `npm run migrate` doesn't fail. |
+| `migrations/001_languages_users_sessions.sql` | `languages` (seeded with English and Spanish), `users` (role, required phone, optional email, account type, language), and `sessions`. |
+| `migrations/002_catalog.sql` | `size_codes` (seeded with the code → inch table), `categories`, `items`, and `item_variants`. |
+| `migrations/003_cart_orders.sql` | `cart_items`, `orders` (status, pickup date, cancellation), and `order_items`. |
+| `migrations/004_notifications.sql` | `notifications` for in-site notices. |
 | `controllers/auth.js` | `/api/auth` routes: register, login, logout, and get current user. |
 | `models/users.js` | Database functions for users and sessions. |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user to each request) and `requireAuth` (returns 401 if not logged in). |
