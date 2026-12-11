@@ -4,7 +4,7 @@ CS 2610 final project. Customers of Durk's Plumbing Supply build a parts order o
 
 **Stack:** React (Vite, React Router) single-page app → Express JSON API → PostgreSQL. Express renders only the first page (`server/views/index.handlebars`), which loads the React app; React renders everything else.
 
-> **Status:** The database schema is in place (see `server/migrations/`). The login/register code is still the course template's: registering fails until it's updated to collect a phone number, and no Durk's features are built yet. This README will be updated as features are built.
+> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `guest` account (browse only) that an admin can later upgrade to customer. No other Durk's features are built yet. This README will be updated as features are built.
 
 ## Setup
 
@@ -77,9 +77,10 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `migrations/002_catalog.sql` | `size_codes` (seeded with the code → inch table), `categories`, `items`, and `item_variants`. |
 | `migrations/003_cart_orders.sql` | `cart_items`, `orders` (status, pickup date, cancellation), and `order_items`. |
 | `migrations/004_notifications.sql` | `notifications` for in-site notices. |
-| `controllers/auth.js` | `/api/auth` routes: register, login, logout, and get current user. |
-| `models/users.js` | Database functions for users and sessions. |
-| `middleware/auth.js` | `loadUser` (attaches the logged-in user to each request) and `requireAuth` (returns 401 if not logged in). |
+| `controllers/auth.js` | `/api/auth` routes: register (always creates a guest; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
+| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. |
+| `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). |
+| `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
 ### Client (`client/`)

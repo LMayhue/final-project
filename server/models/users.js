@@ -4,15 +4,23 @@ import crypto from "crypto";
 
 const SALT_ROUNDS = 10;
 
-export async function createUser(username, email, password) {
+// The columns that are safe to send to the browser (never password_hash).
+const PUBLIC_COLUMNS = "users.id, users.username, users.email, users.phone, users.role";
+
+// Creates a self-registered account. The role is never passed in: the column
+// defaults to 'guest', so sign-ups can't make themselves customers or staff.
+export async function createUser({ username, email, phone, password }) {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   const result = await pool.query(
-    "INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) RETURNING id, username, email, created_at",
-    [username, email, passwordHash]
+    `INSERT INTO users (username, email, phone, password_hash)
+     VALUES ($1, $2, $3, $4)
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [username, email, phone, passwordHash]
   );
   return result.rows[0];
 }
 
+// Returns the full row, including password_hash and active, for login checks.
 export async function findByUsername(username) {
   const result = await pool.query("SELECT * FROM users WHERE username = $1", [
     username,
@@ -29,7 +37,7 @@ export async function findByEmail(email) {
 
 export async function findById(id) {
   const result = await pool.query(
-    "SELECT id, username, email, created_at FROM users WHERE id = $1",
+    `SELECT ${PUBLIC_COLUMNS} FROM users WHERE id = $1`,
     [id]
   );
   return result.rows[0] || null;
@@ -39,8 +47,10 @@ export async function verifyPassword(password, passwordHash) {
   return bcrypt.compare(password, passwordHash);
 }
 
+// Creates a login session with a random ID. expires_at defaults to 7 days
+// from now in the database (see migration 001).
 export async function createSession(userId) {
-  const sessionId = crypto.randomUUID();
+  const sessionId = crypto.randomBytes(32).toString("hex");
   await pool.query(
     "INSERT INTO sessions (session_id, user_id) VALUES ($1, $2)",
     [sessionId, userId]
@@ -48,12 +58,16 @@ export async function createSession(userId) {
   return sessionId;
 }
 
-export async function findSession(sessionId) {
+// Returns the logged-in user for a session ID, or null if the session doesn't
+// exist, has expired, or belongs to a deactivated account.
+export async function findSessionUser(sessionId) {
   const result = await pool.query(
-    `SELECT sessions.*, users.id AS user_id, users.username, users.email
+    `SELECT ${PUBLIC_COLUMNS}
      FROM sessions
      JOIN users ON sessions.user_id = users.id
-     WHERE sessions.session_id = $1`,
+     WHERE sessions.session_id = $1
+       AND sessions.expires_at > NOW()
+       AND users.active`,
     [sessionId]
   );
   return result.rows[0] || null;
