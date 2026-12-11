@@ -19,7 +19,7 @@ function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar-brand">
-        <Link to="/"><img src={logo} alt="My App" className="navbar-logo" /></Link>
+        <Link to="/"><img src={logo} alt="Durk's Plumbing Supply" className="navbar-logo" /></Link>
       </div>
       {!isAuthPage && (
         <div className="navbar-links">
