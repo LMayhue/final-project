@@ -8,6 +8,9 @@ node_modules/
 docs/instructions.md
 docs/signature.md
 
+#AI Agent helper files
+.claude
+
 #Misc
 client/dist/
 .DS_Store

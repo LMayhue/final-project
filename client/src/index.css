@@ -39,6 +39,17 @@ body {
   text-decoration: underline;
 }
 
+/* The link for the page you're currently on (NavLink adds the "active" class). */
+.navbar-links a.active {
+  font-weight: bold;
+  border-bottom: 2px solid #4a90d9;
+  padding-bottom: 2px;
+}
+
+.navbar-links a.active:hover {
+  text-decoration: none;
+}
+
 .navbar-brand a {
   font-size: 1.25rem;
   font-weight: bold;
@@ -53,7 +64,13 @@ body {
 .navbar-links {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;   /* links wrap onto a second line on narrow phone screens */
   gap: 1rem;
+}
+
+/* gap already spaces the links, so drop the extra margin inside the link group. */
+.navbar-links a {
+  margin-right: 0;
 }
 
 .navbar-user {
@@ -126,7 +143,8 @@ body {
 /* Home */
 .home-logo {
   display: block;
-  max-width: 600px;
+  width: 100%;          /* shrink to fit narrow phone screens... */
+  max-width: 600px;     /* ...but never grow past 600px */
   margin: 0 auto 1rem;
 }
 

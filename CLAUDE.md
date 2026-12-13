@@ -4,7 +4,9 @@ Guidance for Claude Code when working in this repo.
 
 ## Overview
 
-**Durk's Online Ordering** is a solo CS 2610 final project. Customers of Durk's Plumbing Supply (an irrigation and plumbing store) build a parts order online and pick a pickup date, and employees use the site to have the order ready when the customer arrives. There are no prices and no online payment: customers pay in the store.
+**Logan's Plumbing Order Service** is a solo CS 2610 final project. Customers of Logan's Plumbing Supply (an irrigation and plumbing store) build a parts order online and pick a pickup date, and employees use the site to have the order ready when the customer arrives. There are no prices and no online payment: customers pay in the store.
+
+`PROPOSAL.md` uses the earlier names "Durk's Online Ordering" and "Durk's Plumbing Supply". Use the Logan's names everywhere else.
 
 **Stack:** React single-page app (Vite, React Router v7) → Express API that returns JSON → PostgreSQL (`pg`). Express renders only the first page (`server/views/index.handlebars`), which loads React. React renders everything else.
 

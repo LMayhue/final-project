@@ -1,10 +1,10 @@
-# Durk's Online Ordering
+# Logan's Plumbing Order Service
 
-CS 2610 final project. Customers of Durk's Plumbing Supply build a parts order online and choose a pickup date, and employees use the site to get the order ready before the customer arrives. See [PROPOSAL.md](PROPOSAL.md) for the full project plan.
+CS 2610 final project. Customers of Logan's Plumbing Supply build a parts order online and choose a pickup date, and employees use the site to get the order ready before the customer arrives. See [PROPOSAL.md](PROPOSAL.md) for the full project plan.
 
 **Stack:** React (Vite, React Router) single-page app → Express JSON API → PostgreSQL. Express renders only the first page (`server/views/index.handlebars`), which loads the React app; React renders everything else.
 
-> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `customer` account with a `personal` account type, which only an admin can change to `business` or `city`. No other Durk's features are built yet. This README will be updated as features are built.
+> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `customer` account with a `personal` account type, which only an admin can change to `business` or `city`. No other features are built yet. This README will be updated as features are built.
 
 ## Setup
 
@@ -93,6 +93,6 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; redirects to the login page if no one is logged in. |
-| `src/components/Navbar.jsx` | Navigation bar. |
+| `src/components/Navbar.jsx` | Navigation bar shown on every page; highlights the link for the current page. |
 | `src/pages/` | Page components: `Home.jsx`, `Login.jsx`, `Register.jsx`. |
 | `src/assets/` | Images (`logo.png`). |
