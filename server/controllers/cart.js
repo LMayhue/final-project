@@ -6,6 +6,7 @@ import {
   addToCart,
   setCartQuantity,
   removeCartItem,
+  clearCart,
 } from "../models/cart.js";
 import { parseWholeNumber } from "../utils/numbers.js";
 import { parseId } from "../utils/ids.js";
@@ -153,6 +154,18 @@ router.delete("/:id", async (req, res) => {
     res.json({ items });
   } catch (err) {
     console.error("Remove cart item error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// DELETE /api/cart
+// Empties the logged-in user's cart. Returns the (now empty) cart.
+router.delete("/", async (req, res) => {
+  try {
+    await clearCart(req.user.id);
+    res.json({ items: [] });
+  } catch (err) {
+    console.error("Clear cart error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });

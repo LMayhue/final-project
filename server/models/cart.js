@@ -83,3 +83,8 @@ export async function removeCartItem(userId, cartItemId) {
   );
   return result.rows.length > 0;
 }
+
+// Removes every line from a user's cart.
+export async function clearCart(userId) {
+  await pool.query("DELETE FROM cart_items WHERE user_id = $1", [userId]);
+}
