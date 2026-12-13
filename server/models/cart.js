@@ -61,3 +61,15 @@ export async function addToCart(userId, variantId, quantity, customLength, maxQu
   );
   return result.rows.length > 0;
 }
+
+// Sets the quantity of one cart line. user_id is part of the WHERE so a user can
+// only change their own lines. Returns false if no such line belongs to them.
+export async function setCartQuantity(userId, cartItemId, quantity) {
+  const result = await pool.query(
+    `UPDATE cart_items SET quantity = $3
+     WHERE id = $1 AND user_id = $2
+     RETURNING id`,
+    [cartItemId, userId, quantity]
+  );
+  return result.rows.length > 0;
+}

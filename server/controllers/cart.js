@@ -1,7 +1,13 @@
 import express from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { listCart, findVariantForCart, addToCart } from "../models/cart.js";
+import {
+  listCart,
+  findVariantForCart,
+  addToCart,
+  setCartQuantity,
+} from "../models/cart.js";
 import { parseWholeNumber } from "../utils/numbers.js";
+import { parseId } from "../utils/ids.js";
 
 const router = express.Router();
 
@@ -91,6 +97,38 @@ router.post("/", async (req, res) => {
     res.json({ items });
   } catch (err) {
     console.error("Add to cart error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// PATCH /api/cart/:id
+// Body: { quantity }
+// Sets the quantity of one of the user's own cart lines. A line that belongs to
+// someone else gets the same 404 as one that doesn't exist, so this never
+// reveals other users' carts. Returns the whole updated cart.
+router.patch("/:id", async (req, res) => {
+  const cartItemId = parseId(req.params.id);
+  const quantity = parseWholeNumber(req.body.quantity);
+
+  if (!cartItemId) {
+    return res.status(400).json({ error: "Invalid cart item id." });
+  }
+  if (!quantity || quantity > MAX_QUANTITY) {
+    return res
+      .status(400)
+      .json({ error: `Quantity must be a whole number from 1 to ${MAX_QUANTITY}.` });
+  }
+
+  try {
+    const updated = await setCartQuantity(req.user.id, cartItemId, quantity);
+    if (!updated) {
+      return res.status(404).json({ error: "Cart item not found." });
+    }
+
+    const items = await listCart(req.user.id);
+    res.json({ items });
+  } catch (err) {
+    console.error("Update cart error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });
