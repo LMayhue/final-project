@@ -27,3 +27,37 @@ export async function listCart(userId) {
   );
   return result.rows;
 }
+
+// The facts needed to check a variant before adding it to a cart, or null if
+// the variant doesn't exist. available is false if it or its item is hidden.
+export async function findVariantForCart(variantId) {
+  const result = await pool.query(
+    `SELECT item_variants.id,
+            item_variants.allows_custom_length,
+            (items.active AND item_variants.active) AS available
+     FROM item_variants
+     JOIN items ON item_variants.item_id = items.id
+     WHERE item_variants.id = $1`,
+    [variantId]
+  );
+  return result.rows[0] || null;
+}
+
+// Adds a variant to a user's cart. If the cart already has a line for the same
+// variant at the same custom length, that line's quantity goes up instead
+// (the unique index cart_items_one_row_per_variant_idx from migration 003
+// makes this an "upsert").
+// The WHERE on the update stops a line from going over maxQuantity: in that
+// case nothing is changed and this returns false. Otherwise it returns true.
+export async function addToCart(userId, variantId, quantity, customLength, maxQuantity) {
+  const result = await pool.query(
+    `INSERT INTO cart_items (user_id, variant_id, quantity, custom_length)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (user_id, variant_id, (COALESCE(custom_length, 0)))
+     DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity
+     WHERE cart_items.quantity + EXCLUDED.quantity <= $5
+     RETURNING id`,
+    [userId, variantId, quantity, customLength, maxQuantity]
+  );
+  return result.rows.length > 0;
+}
