@@ -73,3 +73,13 @@ export async function setCartQuantity(userId, cartItemId, quantity) {
   );
   return result.rows.length > 0;
 }
+
+// Removes one cart line, only if it belongs to the user. Returns false if no
+// such line belongs to them.
+export async function removeCartItem(userId, cartItemId) {
+  const result = await pool.query(
+    "DELETE FROM cart_items WHERE id = $1 AND user_id = $2 RETURNING id",
+    [cartItemId, userId]
+  );
+  return result.rows.length > 0;
+}

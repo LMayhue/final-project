@@ -5,6 +5,7 @@ import {
   findVariantForCart,
   addToCart,
   setCartQuantity,
+  removeCartItem,
 } from "../models/cart.js";
 import { parseWholeNumber } from "../utils/numbers.js";
 import { parseId } from "../utils/ids.js";
@@ -129,6 +130,29 @@ router.patch("/:id", async (req, res) => {
     res.json({ items });
   } catch (err) {
     console.error("Update cart error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// DELETE /api/cart/:id
+// Removes one of the user's own cart lines (also how an unavailable line is
+// cleared out). Someone else's line gets a 404. Returns the whole updated cart.
+router.delete("/:id", async (req, res) => {
+  const cartItemId = parseId(req.params.id);
+  if (!cartItemId) {
+    return res.status(400).json({ error: "Invalid cart item id." });
+  }
+
+  try {
+    const removed = await removeCartItem(req.user.id, cartItemId);
+    if (!removed) {
+      return res.status(404).json({ error: "Cart item not found." });
+    }
+
+    const items = await listCart(req.user.id);
+    res.json({ items });
+  } catch (err) {
+    console.error("Remove cart item error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });
