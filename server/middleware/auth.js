@@ -1,8 +1,9 @@
-import { findSession } from "../models/users.js";
+import { findSessionUser } from "../models/users.js";
 
 // Middleware that loads the current user from the session cookie.
-// If a valid session exists, req.user is set to the user object.
-// If no session or invalid session, req.user is left undefined.
+// If the session is valid, req.user is set to { id, username, email, phone, role }.
+// If the session is missing, expired, or the account is deactivated,
+// req.user is left undefined and the stale cookie is cleared.
 // This middleware runs on every request so routes can check req.user.
 export async function loadUser(req, res, next) {
   const sessionId = req.cookies.session_id;
@@ -12,13 +13,11 @@ export async function loadUser(req, res, next) {
   }
 
   try {
-    const session = await findSession(sessionId);
-    if (session) {
-      req.user = {
-        id: session.user_id,
-        username: session.username,
-        email: session.email,
-      };
+    const user = await findSessionUser(sessionId);
+    if (user) {
+      req.user = user;
+    } else {
+      res.clearCookie("session_id");
     }
   } catch (err) {
     console.error("Error loading session:", err);
