@@ -4,7 +4,7 @@ CS 2610 final project. Customers of Logan's Plumbing Supply build a parts order 
 
 **Stack:** React (Vite, React Router) single-page app → Express JSON API → PostgreSQL. Express renders only the first page (`server/views/index.handlebars`), which loads the React app; React renders everything else.
 
-> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `customer` account with a `personal` account type, which only an admin can change to `business` or `city`. No other features are built yet. This README will be updated as features are built.
+> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `customer` account with a `personal` account type, which only an admin can change to `business` or `city`. The read-only catalog API is in place (`GET /api/categories`, `GET /api/categories/:id/items`, `GET /api/items/:id`); there are no catalog pages in React yet. This README will be updated as features are built.
 
 ## Setup
 
@@ -29,6 +29,16 @@ CS 2610 final project. Customers of Logan's Plumbing Supply build a parts order 
    ```bash
    npm run migrate
    ```
+
+### Test data (optional)
+
+The migrations create empty catalog tables. To fill them with a sample catalog, run this after `npm run migrate` (uses the `DATABASE_URL` from your `.env`):
+
+```bash
+psql "postgres://your_user:your_password@localhost:5432/your_db" -f server/test-data/catalog.sql
+```
+
+It's safe to run more than once: rows that already exist are skipped.
 
 ## Running the project
 
@@ -77,10 +87,16 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `migrations/002_catalog.sql` | `size_codes` (seeded with the code → inch table), `categories`, `items`, and `item_variants`. |
 | `migrations/003_cart_orders.sql` | `cart_items`, `orders` (status, pickup date, cancellation), and `order_items`. |
 | `migrations/004_notifications.sql` | `notifications` for in-site notices. |
-| `migrations/005_case_insensitive_username_email.sql` | Makes usernames unique ignoring case (`Logan` and `logan` can't both exist), lets accounts share an email, and indexes emails for case-insensitive lookup. || `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
+| `migrations/005_case_insensitive_username_email.sql` | Makes usernames unique ignoring case (`Logan` and `logan` can't both exist), lets accounts share an email, and indexes emails for case-insensitive lookup. |
+| `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
+| `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
+| `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. |
+| `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
+| `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
+| `test-data/catalog.sql` | Optional test catalog (categories, items, variants). See "Test data" above. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
 ### Client (`client/`)

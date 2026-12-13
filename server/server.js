@@ -8,6 +8,8 @@ import { create } from "express-handlebars";
 import { loadUser } from "./middleware/auth.js";
 
 import authController from "./controllers/auth.js";
+import categoriesController from "./controllers/categories.js";
+import itemsController from "./controllers/items.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,6 +31,13 @@ app.use(loadUser);
 
 // API Routes
 app.use("/api/auth", authController);
+app.use("/api/categories", categoriesController);
+app.use("/api/items", itemsController);
+
+// Any other /api URL is a JSON 404, not the React page.
+app.use("/api", (req, res) => {
+  res.status(404).json({ error: "Not found." });
+});
 
 // Serve the React app
 if (process.env.NODE_ENV === "production") {
