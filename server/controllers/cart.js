@@ -43,7 +43,7 @@ router.get("/", async (req, res) => {
 // cut-to-length pipe and not allowed for anything else.
 // Returns the whole updated cart.
 router.post("/", async (req, res) => {
-  const variantId = parseWholeNumber(req.body.variant_id);
+  const variantId = parseId(req.body.variant_id);
   const quantity = parseWholeNumber(req.body.quantity);
   const lengthGiven =
     req.body.custom_length !== undefined && req.body.custom_length !== null;
