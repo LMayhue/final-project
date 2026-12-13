@@ -10,6 +10,7 @@ import { loadUser } from "./middleware/auth.js";
 import authController from "./controllers/auth.js";
 import categoriesController from "./controllers/categories.js";
 import itemsController from "./controllers/items.js";
+import cartController from "./controllers/cart.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,6 +34,7 @@ app.use(loadUser);
 app.use("/api/auth", authController);
 app.use("/api/categories", categoriesController);
 app.use("/api/items", itemsController);
+app.use("/api/cart", cartController);
 
 // Any other /api URL is a JSON 404, not the React page.
 app.use("/api", (req, res) => {

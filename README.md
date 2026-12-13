@@ -4,7 +4,7 @@ CS 2610 final project. Customers of Logan's Plumbing Supply build a parts order 
 
 **Stack:** React (Vite, React Router) single-page app → Express JSON API → PostgreSQL. Express renders only the first page (`server/views/index.handlebars`), which loads the React app; React renders everything else.
 
-> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `customer` account with a `personal` account type, which only an admin can change to `business` or `city`. The read-only catalog API is in place (`GET /api/categories`, `GET /api/categories/:id/items`, `GET /api/items/:id`); there are no catalog pages in React yet. This README will be updated as features are built.
+> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `customer` account with a `personal` account type, which only an admin can change to `business` or `city`. The read-only catalog API is in place (`GET /api/categories`, `GET /api/categories/:id/items`, `GET /api/items/:id`); there are no catalog pages in React yet. Cart API: `GET /api/cart` (any logged-in user). This README will be updated as features are built.
 
 ## Setup
 
@@ -91,8 +91,10 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
+| `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view the cart. |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
+| `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
