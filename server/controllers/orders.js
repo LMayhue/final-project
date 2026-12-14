@@ -1,5 +1,5 @@
 import express from "express";
-import { requireAuth, isStaff } from "../middleware/auth.js";
+import { requireAuth, requireStaff, isStaff } from "../middleware/auth.js";
 import {
   earliestPickupDate,
   latestPickupDate,
@@ -7,11 +7,13 @@ import {
 } from "../utils/pickupDates.js";
 import {
   ORDER_STATUSES,
+  STATUS_FLOW,
   createOrderFromCart,
   listOrdersForUser,
   listAllOrders,
   findOrderById,
   listOrderItems,
+  updateOrderStatus,
 } from "../models/orders.js";
 import { parseId } from "../utils/ids.js";
 
@@ -137,6 +139,63 @@ router.get("/:id", async (req, res) => {
     res.json({ order: { ...summary, ...staffFields, items } });
   } catch (err) {
     console.error("Get order error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// Which statuses staff may move an order to from its current status: one step
+// forward or one step back along STATUS_FLOW (back is for undoing a mistake).
+// Picked-up and cancelled orders are finished, so they can't move at all.
+function allowedNextStatuses(current) {
+  if (current === "picked_up" || current === "cancelled") return [];
+  const i = STATUS_FLOW.indexOf(current);
+  return [STATUS_FLOW[i - 1], STATUS_FLOW[i + 1]].filter(Boolean);
+}
+
+// PATCH /api/orders/:id/status   (employees and admins only)
+// Body: { status }   e.g. { "status": "ready" }
+// Moves an order one step forward or back. Cancelling uses
+// POST /api/orders/:id/cancel instead.
+router.patch("/:id/status", requireStaff, async (req, res) => {
+  const orderId = parseId(req.params.id);
+  const newStatus = req.body.status;
+
+  if (!orderId) {
+    return res.status(400).json({ error: "Invalid order id." });
+  }
+  if (newStatus === "cancelled") {
+    return res
+      .status(400)
+      .json({ error: "Use the cancel action to cancel an order." });
+  }
+  if (!STATUS_FLOW.includes(newStatus)) {
+    return res.status(400).json({
+      error: `Status must be one of: ${STATUS_FLOW.join(", ")}.`,
+    });
+  }
+
+  try {
+    const order = await findOrderById(orderId);
+    if (!order) {
+      return res.status(404).json({ error: "Order not found." });
+    }
+    if (!allowedNextStatuses(order.status).includes(newStatus)) {
+      return res.status(400).json({
+        error: `An order that is ${order.status} can't be changed to ${newStatus}.`,
+      });
+    }
+
+    const updated = await updateOrderStatus(orderId, order.status, newStatus);
+    if (!updated) {
+      // Someone changed the status between our read and our update.
+      return res.status(409).json({
+        error: "This order was just changed by someone else. Reload and try again.",
+      });
+    }
+
+    res.json({ order: updated });
+  } catch (err) {
+    console.error("Update order status error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });

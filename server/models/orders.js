@@ -10,6 +10,10 @@ export const ORDER_STATUSES = [
   "cancelled",
 ];
 
+// The normal path an order takes, in order. Cancelled is not part of it: it has
+// its own route and rules.
+export const STATUS_FLOW = ["submitted", "in_progress", "ready", "picked_up"];
+
 // The columns every order list shows. line_count is how many lines the order has.
 const ORDER_SUMMARY_COLUMNS = `
   orders.id, orders.status, orders.pickup_date, orders.notes,
@@ -65,6 +69,20 @@ export async function findOrderById(orderId) {
      LEFT JOIN users AS canceller ON orders.cancelled_by = canceller.id
      WHERE orders.id = $1`,
     [orderId]
+  );
+  return result.rows[0] || null;
+}
+
+// Changes an order's status from fromStatus to toStatus. The "AND status = $2"
+// means it only happens if the order is still in fromStatus: if someone else
+// changed it in the meantime, nothing is updated and this returns null.
+// Otherwise it returns the order's new id, status and updated_at.
+export async function updateOrderStatus(orderId, fromStatus, toStatus) {
+  const result = await pool.query(
+    `UPDATE orders SET status = $3, updated_at = NOW()
+     WHERE id = $1 AND status = $2
+     RETURNING id, status, updated_at`,
+    [orderId, fromStatus, toStatus]
   );
   return result.rows[0] || null;
 }
