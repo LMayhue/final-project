@@ -14,6 +14,7 @@ import {
   findOrderById,
   listOrderItems,
   updateOrderStatus,
+  cancelOrder,
 } from "../models/orders.js";
 import { parseId } from "../utils/ids.js";
 
@@ -196,6 +197,58 @@ router.patch("/:id/status", requireStaff, async (req, res) => {
     res.json({ order: updated });
   } catch (err) {
     console.error("Update order status error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// Statuses each kind of user may cancel from.
+// Customers: only before the order is ready. Staff: anything not yet picked up.
+const CUSTOMER_CANCELLABLE = ["submitted", "in_progress"];
+const STAFF_CANCELLABLE = ["submitted", "in_progress", "ready"];
+
+// POST /api/orders/:id/cancel
+// Cancels an order. Customers can cancel only their own orders (others' get
+// a 404), and only while they are submitted or in progress. Staff can cancel
+// any order that hasn't been picked up. Records when and by whom.
+router.post("/:id/cancel", async (req, res) => {
+  const orderId = parseId(req.params.id);
+  if (!orderId) {
+    return res.status(400).json({ error: "Invalid order id." });
+  }
+
+  try {
+    const order = await findOrderById(orderId);
+    const staff = isStaff(req.user);
+    if (!order || (!staff && order.user_id !== req.user.id)) {
+      return res.status(404).json({ error: "Order not found." });
+    }
+
+    if (order.status === "cancelled") {
+      return res.status(400).json({ error: "This order is already cancelled." });
+    }
+    if (order.status === "picked_up") {
+      return res
+        .status(400)
+        .json({ error: "A picked-up order can't be cancelled." });
+    }
+    const allowed = staff ? STAFF_CANCELLABLE : CUSTOMER_CANCELLABLE;
+    if (!allowed.includes(order.status)) {
+      return res.status(400).json({
+        error:
+          "This order is already ready for pickup. Please call the store to cancel it.",
+      });
+    }
+
+    const cancelled = await cancelOrder(orderId, order.status, req.user.id);
+    if (!cancelled) {
+      return res.status(409).json({
+        error: "This order was just changed by someone else. Reload and try again.",
+      });
+    }
+
+    res.json({ order: cancelled });
+  } catch (err) {
+    console.error("Cancel order error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });

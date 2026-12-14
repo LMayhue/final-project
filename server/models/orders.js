@@ -87,6 +87,19 @@ export async function updateOrderStatus(orderId, fromStatus, toStatus) {
   return result.rows[0] || null;
 }
 
+// Cancels an order, recording when and by whom. Like updateOrderStatus, it only
+// happens if the order is still in fromStatus; otherwise it returns null.
+export async function cancelOrder(orderId, fromStatus, cancelledByUserId) {
+  const result = await pool.query(
+    `UPDATE orders
+     SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = $3, updated_at = NOW()
+     WHERE id = $1 AND status = $2
+     RETURNING id, status, cancelled_at, updated_at`,
+    [orderId, fromStatus, cancelledByUserId]
+  );
+  return result.rows[0] || null;
+}
+
 // The lines of an order, in the order they were added to the cart.
 // custom_length is whole feet (cast for the same reason as in models/cart.js).
 export async function listOrderItems(orderId) {
