@@ -10,7 +10,10 @@ import {
   createOrderFromCart,
   listOrdersForUser,
   listAllOrders,
+  findOrderById,
+  listOrderItems,
 } from "../models/orders.js";
+import { parseId } from "../utils/ids.js";
 
 const router = express.Router();
 
@@ -95,6 +98,45 @@ router.get("/", async (req, res) => {
     res.json({ orders });
   } catch (err) {
     console.error("List orders error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// GET /api/orders/:id
+// One order with its lines. Customers can only open their own orders; anyone
+// else's gets the same 404 as a missing order. Staff can open any order and
+// also see the customer's username, phone and language, and who cancelled it.
+router.get("/:id", async (req, res) => {
+  const orderId = parseId(req.params.id);
+  if (!orderId) {
+    return res.status(400).json({ error: "Invalid order id." });
+  }
+
+  try {
+    const order = await findOrderById(orderId);
+    const staff = isStaff(req.user);
+    if (!order || (!staff && order.user_id !== req.user.id)) {
+      return res.status(404).json({ error: "Order not found." });
+    }
+
+    const items = await listOrderItems(orderId);
+
+    // Pull the staff-only fields out, and add them back only for staff.
+    const {
+      user_id,
+      customer_username,
+      customer_phone,
+      customer_language,
+      cancelled_by_username,
+      ...summary
+    } = order;
+    const staffFields = staff
+      ? { customer_username, customer_phone, customer_language, cancelled_by_username }
+      : {};
+
+    res.json({ order: { ...summary, ...staffFields, items } });
+  } catch (err) {
+    console.error("Get order error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });

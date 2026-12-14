@@ -49,6 +49,46 @@ export async function listAllOrders(status) {
   return result.rows;
 }
 
+// One order with who placed it (user_id, for the ownership check), their
+// contact details, and who cancelled it, if anyone. null if it doesn't exist.
+export async function findOrderById(orderId) {
+  const result = await pool.query(
+    `SELECT ${ORDER_SUMMARY_COLUMNS},
+            orders.user_id,
+            users.username AS customer_username,
+            users.phone AS customer_phone,
+            languages.name AS customer_language,
+            canceller.username AS cancelled_by_username
+     FROM orders
+     JOIN users ON orders.user_id = users.id
+     LEFT JOIN languages ON users.language_id = languages.id
+     LEFT JOIN users AS canceller ON orders.cancelled_by = canceller.id
+     WHERE orders.id = $1`,
+    [orderId]
+  );
+  return result.rows[0] || null;
+}
+
+// The lines of an order, in the order they were added to the cart.
+// custom_length is whole feet (cast for the same reason as in models/cart.js).
+export async function listOrderItems(orderId) {
+  const result = await pool.query(
+    `SELECT order_items.id,
+            order_items.variant_id,
+            items.name AS item_name,
+            item_variants.label AS variant_label,
+            order_items.quantity,
+            order_items.custom_length::INTEGER AS custom_length
+     FROM order_items
+     JOIN item_variants ON order_items.variant_id = item_variants.id
+     JOIN items ON item_variants.item_id = items.id
+     WHERE order_items.order_id = $1
+     ORDER BY order_items.id`,
+    [orderId]
+  );
+  return result.rows;
+}
+
 // Turns a user's cart into a new order, all in one transaction: create the
 // order, copy every cart line into order_items, then empty the cart. If any
 // step fails, ROLLBACK undoes all of it, so a cart is never half-ordered.
