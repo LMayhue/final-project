@@ -90,6 +90,23 @@ export async function deleteSession(sessionId) {
   await pool.query("DELETE FROM sessions WHERE session_id = $1", [sessionId]);
 }
 
+// ---- A user's own profile ----
+
+// The logged-in user's own account details, with their language's name
+// (null for "No preference"). Never includes password_hash.
+export async function findProfile(userId) {
+  const result = await pool.query(
+    `SELECT users.id, users.username, users.email, users.phone, users.role,
+            users.account_type, users.language_id, languages.name AS language,
+            users.created_at
+     FROM users
+     LEFT JOIN languages ON users.language_id = languages.id
+     WHERE users.id = $1`,
+    [userId]
+  );
+  return result.rows[0] || null;
+}
+
 // ---- Admin account management ----
 
 export const ROLES = ["customer", "employee", "admin"];

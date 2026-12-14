@@ -110,6 +110,13 @@ Every route returns JSON. Errors always look like `{ "error": "message" }`, with
 | `GET /api/categories/:id/items` | Anyone | — | `{ category, items: [{ id, name }] }`, only items with something to order |
 | `GET /api/items/:id` | Anyone | — | `{ item: { id, name, category_id, category_name, variants: [{ id, label, allows_custom_length }] } }` |
 
+### Profile (`/api/profile`)
+The logged-in user's own account. These routes always act on the account in the session cookie, never on an id from the request.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/profile` | Logged in | — | `{ profile: { id, username, email, phone, role, account_type, language_id, language, created_at } }` |
+
 ### Languages (`/api/languages`)
 | Method and route | Who | Body | Returns |
 |---|---|---|---|
@@ -185,10 +192,11 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
 | `controllers/adminUsers.js` | `/api/admin/users` routes (admins only): account management. See "API reference". |
+| `controllers/profile.js` | `/api/profile` routes for the logged-in user's own account (guests get 401). See "API reference". |
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
-| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
+| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`. Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
