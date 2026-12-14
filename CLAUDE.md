@@ -38,7 +38,7 @@ server/
   controllers/         Express routers, one per resource, mounted under /api/...
   models/              all SQL lives here; controllers call model functions
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff; notFound.js: apiNotFound)
-  utils/               small helpers with no SQL: phone.js, ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
+  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
   test-data/           optional .sql files the user runs by hand with psql (catalog.sql); not migrations
   views/index.handlebars  the only server-rendered page
 client/src/
