@@ -16,7 +16,7 @@ Progress against the core features in the proposal. This list is updated as feat
 | Cart saved in the database | Done | Not started |
 | Orders: submit with pickup-date rules, view, cancel | Done | Not started |
 | Staff order queue: filter, sort, change status | Done | Not started |
-| Admin account management | Not started | Not started |
+| Admin account management | In progress | Not started |
 | Contact page | — | Not started |
 
 None of the stretch features (catalog editor, notifications, language management, automatic deletion of cancelled orders, profile editing and password change) are started yet. Custom cut lengths for pipe already work in the cart and orders API.
@@ -126,6 +126,13 @@ Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. D
 | `PATCH /api/orders/:id/status` | Staff | `{ status }` | Moves the order one step forward or back along `submitted → in_progress → ready → picked_up`. Picked-up and cancelled orders can't change. 409 if someone else changed it first. |
 | `POST /api/orders/:id/cancel` | Owner or staff | — | Cancels the order. Customers: only while `submitted` or `in_progress`. Staff: any status except `picked_up`. Records when and by whom. |
 
+### Admin accounts (`/api/admin/users`)
+Admins only: employees and customers get 403, guests 401. User objects are `{ id, username, email, phone, role, account_type, language_id, language, active, created_at, order_count }` and never include the password hash.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/admin/users?role=&active=&q=` | Admin | — | `{ users }`, sorted by username. Optional filters: `role`, `active` (`true`/`false`), and `q`, which searches username, email and phone digits. |
+
 ## Project files
 
 ### Root
@@ -158,10 +165,11 @@ Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. D
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
+| `controllers/adminUsers.js` | `/api/admin/users` routes (admins only): account management. See "API reference". |
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
-| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. |
+| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. Admin account management: `listUsers` (with role, active and search filters). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |

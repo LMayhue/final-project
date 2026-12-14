@@ -83,3 +83,42 @@ export async function findSessionUser(sessionId) {
 export async function deleteSession(sessionId) {
   await pool.query("DELETE FROM sessions WHERE session_id = $1", [sessionId]);
 }
+
+// ---- Admin account management ----
+
+export const ROLES = ["customer", "employee", "admin"];
+export const ACCOUNT_TYPES = ["personal", "business", "city"];
+
+// What admins see for each account (never password_hash). language is the
+// language's name, or null for "No preference". order_count is every order the
+// account has placed, including cancelled ones.
+const ADMIN_COLUMNS = `
+  users.id, users.username, users.email, users.phone, users.role,
+  users.account_type, users.language_id, languages.name AS language,
+  users.active, users.created_at,
+  (SELECT COUNT(*)::INTEGER FROM orders WHERE orders.user_id = users.id) AS order_count`;
+
+// Every account, sorted by username (ignoring case). Each filter is optional
+// (null means "don't filter"):
+//   role   - only this role
+//   active - true or false
+//   search - text found in the username or email (ignoring case), or digits
+//            found in the phone number
+export async function listUsers({ role, active, search }) {
+  const result = await pool.query(
+    `SELECT ${ADMIN_COLUMNS}
+     FROM users
+     LEFT JOIN languages ON users.language_id = languages.id
+     WHERE ($1::TEXT IS NULL OR users.role = $1)
+       AND ($2::BOOLEAN IS NULL OR users.active = $2)
+       AND ($3::TEXT IS NULL
+            OR users.username ILIKE '%' || $3 || '%'
+            OR users.email ILIKE '%' || $3 || '%'
+            -- Compare digits only, so "555-1234" finds "5551234". NULLIF makes a
+            -- search with no digits match no phone, instead of every phone.
+            OR users.phone LIKE '%' || NULLIF(regexp_replace($3, '[^0-9]', '', 'g'), '') || '%')
+     ORDER BY LOWER(users.username)`,
+    [role, active, search]
+  );
+  return result.rows;
+}
