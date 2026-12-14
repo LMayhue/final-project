@@ -34,7 +34,7 @@ server/
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
   controllers/         Express routers, one per resource, mounted under /api/...
   models/              all SQL lives here; controllers call model functions
-  middleware/auth.js   loadUser (sets req.user from session_id cookie), requireAuth
+  middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff; notFound.js: apiNotFound)
   views/index.handlebars  the only server-rendered page
 client/src/
   main.jsx, App.jsx    entry point and client-side routes
@@ -89,6 +89,7 @@ These rules come from the original project's design doc and apply unchanged.
 ## Code conventions
 
 - Use parameterized SQL only (`$1, $2`), never string concatenation. Keep SQL in `server/models/`.
+- **Put every custom Express middleware in `server/middleware/`**, never inline in `server.js` or a controller. `server.js` and controllers import and mount it. (Package middleware like `express.json()` is just configured in `server.js`. The dev-only Vite redirect in `server.js` is the one exception, since it's part of the dev/production setup.)
 - **Enforce permissions on the server** in every route (role and ownership checks). Hiding a button in React doesn't count.
 - Errors come back as `{ error: "message" }` with the right status code (400 / 401 / 403 / 404 / 500).
 - Sessions use random IDs, expire, and live in HTTP-only cookies. Store passwords only as bcrypt hashes.

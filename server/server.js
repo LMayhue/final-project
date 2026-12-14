@@ -6,6 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { create } from "express-handlebars";
 import { loadUser } from "./middleware/auth.js";
+import { apiNotFound } from "./middleware/notFound.js";
 
 import authController from "./controllers/auth.js";
 import categoriesController from "./controllers/categories.js";
@@ -39,9 +40,7 @@ app.use("/api/cart", cartController);
 app.use("/api/orders", ordersController);
 
 // Any other /api URL is a JSON 404, not the React page.
-app.use("/api", (req, res) => {
-  res.status(404).json({ error: "Not found." });
-});
+app.use("/api", apiNotFound);
 
 // Serve the React app
 if (process.env.NODE_ENV === "production") {
