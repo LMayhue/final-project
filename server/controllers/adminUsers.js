@@ -13,10 +13,9 @@ import {
   reactivateUser,
   deleteUser,
 } from "../models/users.js";
-import { isActiveLanguage } from "../models/languages.js";
 import { parseId } from "../utils/ids.js";
-import { normalizePhone } from "../utils/phone.js";
 import { isPasswordTooLong } from "../utils/passwords.js";
+import { checkEmail, checkPhone, checkLanguage } from "../utils/accountFields.js";
 
 const router = express.Router();
 
@@ -24,24 +23,9 @@ const router = express.Router();
 // guests 401. No response ever includes a password hash.
 router.use(requireAdmin);
 
-// ---- Checks shared by creating and editing accounts ----
-// Each returns { value } when the input is fine, or { error } with a message.
-
-// Email is optional: missing, null or blank all mean "no email".
-function checkEmail(input) {
-  if (input === undefined || input === null) return { value: null };
-  if (typeof input !== "string") return { error: "Email must be text." };
-  return { value: input.trim() || null };
-}
-
-function checkPhone(input) {
-  const phone = normalizePhone(input);
-  return phone
-    ? { value: phone }
-    : { error: "Please enter a 10-digit US phone number." };
-}
-
 // Customers must have an account type; employees and admins never have one.
+// Returns { value } or { error }, like the checks in utils/accountFields.js.
+// It lives here because only admins can set account types.
 function checkAccountType(role, input) {
   if (role === "customer") {
     return ACCOUNT_TYPES.includes(input)
@@ -54,17 +38,6 @@ function checkAccountType(role, input) {
     return { error: "Only customer accounts have an account type." };
   }
   return { value: null };
-}
-
-// Language is optional: null means "No preference". Otherwise it must be the
-// id of a language that isn't hidden.
-async function checkLanguage(input) {
-  if (input === undefined || input === null) return { value: null };
-  const languageId = parseId(input);
-  if (!languageId || !(await isActiveLanguage(languageId))) {
-    return { error: "Please choose a language from the list." };
-  }
-  return { value: languageId };
 }
 
 // GET /api/admin/users?role=customer&active=true&q=smith

@@ -39,7 +39,7 @@ server/
   controllers/         Express routers, one per resource, mounted under /api/...
   models/              all SQL lives here; controllers call model functions
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
-  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
+  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
   test-data/           optional test data run by hand, not migrations: catalog.sql (psql), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
   views/index.handlebars  the only server-rendered page
 client/src/
