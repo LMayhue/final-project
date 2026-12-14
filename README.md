@@ -134,6 +134,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `GET /api/admin/users?role=&active=&q=` | Admin | — | `{ users }`, sorted by username. Optional filters: `role`, `active` (`true`/`false`), and `q`, which searches username, email and phone digits. |
 | `GET /api/admin/users/:id` | Admin | — | `{ user }` |
 | `POST /api/admin/users` | Admin | `{ username, password, phone, role, email?, account_type?, language_id? }` | Creates an account with any role. Returns 201 `{ user }`. Same username, password and phone rules as registration. Customers need an `account_type`; employees and admins can't have one. `language_id` must be an active language or `null`. |
+| `PATCH /api/admin/users/:id` | Admin | Any of `{ email, phone, role, account_type, language_id }` | Changes only the fields sent; returns `{ user }`. Usernames never change; passwords and active status have their own routes. Admins can't change their own role. Changing to employee or admin clears the account type; changing to customer needs one. |
 
 ## Project files
 
@@ -171,7 +172,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
-| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`). |
+| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`. |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |

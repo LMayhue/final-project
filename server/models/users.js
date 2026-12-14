@@ -146,6 +146,23 @@ export async function createUserByAdmin({
   return findUserForAdmin(result.rows[0].id);
 }
 
+// Saves an admin's edits to an account. The controller works out the full new
+// values (changed fields from the request, the rest kept from the current
+// account), so this always writes all five. Username, password and active are
+// never changed here. Returns the updated account as admins see it.
+export async function updateUserByAdmin(
+  userId,
+  { email, phone, role, accountType, languageId }
+) {
+  await pool.query(
+    `UPDATE users
+     SET email = $2, phone = $3, role = $4, account_type = $5, language_id = $6
+     WHERE id = $1`,
+    [userId, email, phone, role, accountType, languageId]
+  );
+  return findUserForAdmin(userId);
+}
+
 // One account as admins see it, or null if there's no such account.
 export async function findUserForAdmin(userId) {
   const result = await pool.query(

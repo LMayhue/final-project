@@ -7,6 +7,7 @@ import {
   findUserForAdmin,
   findByUsername,
   createUserByAdmin,
+  updateUserByAdmin,
 } from "../models/users.js";
 import { isActiveLanguage } from "../models/languages.js";
 import { parseId } from "../utils/ids.js";
@@ -172,6 +173,90 @@ router.post("/", async (req, res) => {
       return res.status(400).json({ error: "Username is already taken." });
     }
     console.error("Create user error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// PATCH /api/admin/users/:id
+// Body: any of { email, phone, role, account_type, language_id }
+// Changes only the fields that are sent. Rules:
+// - Usernames never change; passwords and active status have their own routes.
+// - An admin can't change their own role (so there's always at least one admin).
+// - Customers must have an account type; changing an account to employee or
+//   admin clears it, and changing one to customer needs an account_type.
+router.patch("/:id", async (req, res) => {
+  const userId = parseId(req.params.id);
+  if (!userId) {
+    return res.status(400).json({ error: "Invalid user id." });
+  }
+
+  const body = req.body;
+  if ("username" in body) {
+    return res.status(400).json({ error: "Usernames can't be changed." });
+  }
+  if ("password" in body) {
+    return res
+      .status(400)
+      .json({ error: "Use the password reset to change a password." });
+  }
+  if ("active" in body) {
+    return res
+      .status(400)
+      .json({ error: "Use deactivate or reactivate to change whether an account can log in." });
+  }
+  const editable = ["email", "phone", "role", "account_type", "language_id"];
+  if (!editable.some((field) => field in body)) {
+    return res.status(400).json({ error: "Nothing to change." });
+  }
+
+  try {
+    const current = await findUserForAdmin(userId);
+    if (!current) {
+      return res.status(404).json({ error: "User not found." });
+    }
+
+    // Start from the account as it is, then apply each field that was sent.
+    const role = "role" in body ? body.role : current.role;
+    if (!ROLES.includes(role)) {
+      return res
+        .status(400)
+        .json({ error: `Role must be one of: ${ROLES.join(", ")}.` });
+    }
+    if (userId === req.user.id && role !== current.role) {
+      return res
+        .status(400)
+        .json({ error: "You can't change the role of your own account." });
+    }
+
+    // Keep a customer's current account type unless a new one is sent. For a
+    // new staff role, checkAccountType turns "not sent" into null.
+    let accountTypeInput;
+    if ("account_type" in body) accountTypeInput = body.account_type;
+    else if (role === "customer") accountTypeInput = current.account_type;
+    const accountType = checkAccountType(role, accountTypeInput);
+
+    const phone = "phone" in body ? checkPhone(body.phone) : { value: current.phone };
+    const email = "email" in body ? checkEmail(body.email) : { value: current.email };
+    const language =
+      "language_id" in body
+        ? await checkLanguage(body.language_id)
+        : { value: current.language_id };
+
+    const problem = accountType.error || phone.error || email.error || language.error;
+    if (problem) {
+      return res.status(400).json({ error: problem });
+    }
+
+    const user = await updateUserByAdmin(userId, {
+      email: email.value,
+      phone: phone.value,
+      role,
+      accountType: accountType.value,
+      languageId: language.value,
+    });
+    res.json({ user });
+  } catch (err) {
+    console.error("Update user error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });
