@@ -39,7 +39,10 @@ None of the stretch features (catalog editor, notifications, language management
    DATABASE_URL=postgres://your_user:your_password@localhost:5432/your_db
    PORT=3000
    VITE_ORIGIN=http://localhost:5173
+   ADMIN_USERNAME=AdminUser
+   ADMIN_PASSWORD=123456
    ```
+   `ADMIN_USERNAME` and `ADMIN_PASSWORD` are only used by the optional admin test account (see "Test data" below).
 4. Create the tables:
    ```bash
    npm run migrate
@@ -54,6 +57,14 @@ psql "postgres://your_user:your_password@localhost:5432/your_db" -f server/test-
 ```
 
 It's safe to run more than once: rows that already exist are skipped.
+
+**Admin account.** A new database has no admin, and only an admin can create employee and admin accounts. To create the first admin, run this after `npm run migrate`:
+
+```bash
+npm run create-first-admin
+```
+
+It reads `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` (`AdminUser` / `123456` in `.env.example`) and creates that account as an admin with a placeholder phone number, which can be changed after logging in. If the username already exists, it changes nothing. These are test credentials: use a real password on any database other than your own.
 
 ## Running the project
 
@@ -74,6 +85,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `npm run server-dev` | Starts Express with auto-restart on file changes |
 | `npm run client-dev` | Starts the Vite dev server for React |
 | `npm run migrate` | Applies any new SQL files in `server/migrations/` |
+| `npm run create-first-admin` | Optional: creates the admin account from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` (see "Test data") |
 
 > **Editing from Windows (WSL):** if the project lives in WSL and you edit files from Windows (for example VS Code opened through `\\wsl.localhost`), `npm run server-dev` may not notice the changes. Stop it (Ctrl+C) and start it again to load them.
 
@@ -149,7 +161,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `README.md` | This file: project overview, setup, how to run, file guide. |
 | `CLAUDE.md` | Instructions for Claude Code: course requirements, business rules, code conventions, workflow. |
 | `package.json` | The project's single package file: dependencies for client and server, plus the npm scripts. |
-| `.env.example` | Template for `.env`, which holds the database URL and ports. `.env` itself is never committed. |
+| `.env.example` | Template for `.env`, which holds the database URL, ports and the test admin login. `.env` itself is never committed. |
 | `.gitignore` | Files kept out of git: `node_modules/`, `.env`, the private docs, `.claude`, and build output. |
 
 ### Docs (`docs/`)
@@ -189,6 +201,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `utils/numbers.js` | `parseWholeNumber`: checks that a request-body value (like a quantity or length) is a positive whole number. |
 | `utils/pickupDates.js` | The pickup-date rules (no Sundays; same day before noon, else the next pickup day; Sunday orders start Tuesday; at most 14 days out), in the server's local time: `earliestPickupDate`, `latestPickupDate`, `checkPickupDate`. |
 | `test-data/catalog.sql` | Optional test catalog (categories, items, variants). See "Test data" above. |
+| `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
 ### Client (`client/`)

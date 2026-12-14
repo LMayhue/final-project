@@ -17,6 +17,7 @@ npm install
 npm run migrate      # apply new .sql files in server/migrations/
 npm run server-dev   # Express on :3000, auto-restarts
 npm run client-dev   # Vite on :5173
+npm run create-first-admin   # optional test data: admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env
 ```
 
 Open the app at **http://localhost:3000**, never at :5173. Cookies and `/api` calls only work on the Express port.
@@ -39,7 +40,7 @@ server/
   models/              all SQL lives here; controllers call model functions
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound)
   utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
-  test-data/           optional .sql files the user runs by hand with psql (catalog.sql); not migrations
+  test-data/           optional test data run by hand, not migrations: catalog.sql (psql), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
   views/index.handlebars  the only server-rendered page
 client/src/
   main.jsx, App.jsx    entry point and client-side routes
@@ -54,7 +55,7 @@ The README has a guide to every file. Keep it current (see Workflow).
 
 - **SPA only.** Use client-side routing with no full-page reloads. The server must not render pages beyond the initial HTML shell.
 - **The API returns JSON** and is backed by PostgreSQL. The database must stay central to the app, not a trivial add-on.
-- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test-data `.sql` files explained in the README.
+- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test data explained in the README (`.sql` files and `create-admin.js`).
 - **`PROPOSAL.md` is the approved proposal. Never edit it.** It defines the scope: build the core features first, then the stretch features.
 - **`README.md` started from the proposal** and must be kept up to date as the project changes.
 - **The user must be able to explain all submitted code.** Prefer clear, conventional code over clever code, and explain anything non-obvious when asked.
