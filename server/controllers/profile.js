@@ -1,7 +1,14 @@
 import express from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { findProfile, updateProfile } from "../models/users.js";
+import {
+  findProfile,
+  updateProfile,
+  findByUsername,
+  verifyPassword,
+  resetPassword,
+} from "../models/users.js";
 import { checkEmail, checkPhone, checkLanguage } from "../utils/accountFields.js";
+import { isPasswordTooLong } from "../utils/passwords.js";
 
 const router = express.Router();
 
@@ -76,6 +83,44 @@ router.patch("/", async (req, res) => {
     res.json({ profile });
   } catch (err) {
     console.error("Update profile error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// POST /api/profile/password   (any logged-in user)
+// Body: { current_password, new_password }
+// Changes your own password. The current password is checked first, so
+// someone using a computer you left logged in can't lock you out.
+// Afterwards the account is logged out everywhere, including this device,
+// and must log in again with the new password.
+// Passwords are never trimmed: spaces count as characters.
+router.post("/password", async (req, res) => {
+  const { current_password, new_password } = req.body;
+  if (typeof current_password !== "string" || !current_password) {
+    return res.status(400).json({ error: "Your current password is required." });
+  }
+  if (typeof new_password !== "string" || !new_password) {
+    return res.status(400).json({ error: "A new password is required." });
+  }
+  if (isPasswordTooLong(new_password)) {
+    return res
+      .status(400)
+      .json({ error: "Password is too long (72 characters at most)." });
+  }
+
+  try {
+    // findByUsername returns the full row, including password_hash.
+    const account = await findByUsername(req.user.username);
+    if (!(await verifyPassword(current_password, account.password_hash))) {
+      return res.status(400).json({ error: "Your current password is incorrect." });
+    }
+
+    // Saves the new hash and deletes every session of this account.
+    await resetPassword(req.user.id, new_password);
+    res.clearCookie("session_id");
+    res.json({ message: "Password changed. Please log in again." });
+  } catch (err) {
+    console.error("Change password error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });

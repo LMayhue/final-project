@@ -19,7 +19,14 @@ Progress against the core features in the proposal. This list is updated as feat
 | Admin account management | Done | Not started |
 | Contact page | — | Not started |
 
-None of the stretch features (catalog editor, notifications, language management, automatic deletion of cancelled orders, profile editing and password change) are started yet. Custom cut lengths for pipe already work in the cart and orders API.
+Stretch features:
+
+| Feature | Server API | React pages |
+|---|---|---|
+| Profile editing and password change | Done | Not started |
+| Notifications, language management, automatic deletion of cancelled orders, catalog editor | Not started | Not started |
+
+Custom cut lengths for pipe already work in the cart and orders API.
 
 ## Setup
 
@@ -117,6 +124,7 @@ The logged-in user's own account. These routes always act on the account in the 
 |---|---|---|---|
 | `GET /api/profile` | Logged in | — | `{ profile: { id, username, email, phone, role, account_type, language_id, language, created_at } }` |
 | `PATCH /api/profile` | Customers | any of `{ email, phone, language_id }` | Edits your own contact details and language; fields not sent stay as they are. `""` or `null` clears email; `null` language means "No preference". Sending `role` or `account_type` is refused (403), as are `username` and `password` (400). Employees and admins get 403: an admin edits staff accounts. Returns `{ profile }`. |
+| `POST /api/profile/password` | Logged in | `{ current_password, new_password }` | Changes your own password after checking the current one (wrong → 400). The new password isn't trimmed and is at most 72 bytes. Afterwards the account is logged out on every device, this one included, and must log in again. |
 
 ### Languages (`/api/languages`)
 | Method and route | Who | Body | Returns |
