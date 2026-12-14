@@ -9,3 +9,12 @@ export async function listActiveLanguages() {
   );
   return result.rows;
 }
+
+// True if languageId is a language that can be chosen (exists and isn't hidden).
+export async function isActiveLanguage(languageId) {
+  const result = await pool.query(
+    "SELECT 1 FROM languages WHERE id = $1 AND active",
+    [languageId]
+  );
+  return result.rows.length > 0;
+}

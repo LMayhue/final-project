@@ -123,6 +123,29 @@ export async function listUsers({ role, active, search }) {
   return result.rows;
 }
 
+// Creates an account with any role, for an admin. Unlike createCustomer (used
+// by self-registration), the role, account type and language come from the
+// admin. The controller has already checked them. Returns the new account as
+// admins see it.
+export async function createUserByAdmin({
+  username,
+  email,
+  phone,
+  password,
+  role,
+  accountType,
+  languageId,
+}) {
+  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+  const result = await pool.query(
+    `INSERT INTO users (username, email, phone, password_hash, role, account_type, language_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING id`,
+    [username, email, phone, passwordHash, role, accountType, languageId]
+  );
+  return findUserForAdmin(result.rows[0].id);
+}
+
 // One account as admins see it, or null if there's no such account.
 export async function findUserForAdmin(userId) {
   const result = await pool.query(

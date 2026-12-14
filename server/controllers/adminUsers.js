@@ -1,13 +1,66 @@
 import express from "express";
 import { requireAdmin } from "../middleware/auth.js";
-import { ROLES, listUsers, findUserForAdmin } from "../models/users.js";
+import {
+  ROLES,
+  ACCOUNT_TYPES,
+  listUsers,
+  findUserForAdmin,
+  findByUsername,
+  createUserByAdmin,
+} from "../models/users.js";
+import { isActiveLanguage } from "../models/languages.js";
 import { parseId } from "../utils/ids.js";
+import { normalizePhone } from "../utils/phone.js";
+import { isPasswordTooLong } from "../utils/passwords.js";
 
 const router = express.Router();
 
 // Account management is for admins only: employees and customers get 403,
 // guests 401. No response ever includes a password hash.
 router.use(requireAdmin);
+
+// ---- Checks shared by creating and editing accounts ----
+// Each returns { value } when the input is fine, or { error } with a message.
+
+// Email is optional: missing, null or blank all mean "no email".
+function checkEmail(input) {
+  if (input === undefined || input === null) return { value: null };
+  if (typeof input !== "string") return { error: "Email must be text." };
+  return { value: input.trim() || null };
+}
+
+function checkPhone(input) {
+  const phone = normalizePhone(input);
+  return phone
+    ? { value: phone }
+    : { error: "Please enter a 10-digit US phone number." };
+}
+
+// Customers must have an account type; employees and admins never have one.
+function checkAccountType(role, input) {
+  if (role === "customer") {
+    return ACCOUNT_TYPES.includes(input)
+      ? { value: input }
+      : {
+          error: `Customer accounts need an account type: ${ACCOUNT_TYPES.join(", ")}.`,
+        };
+  }
+  if (input !== undefined && input !== null) {
+    return { error: "Only customer accounts have an account type." };
+  }
+  return { value: null };
+}
+
+// Language is optional: null means "No preference". Otherwise it must be the
+// id of a language that isn't hidden.
+async function checkLanguage(input) {
+  if (input === undefined || input === null) return { value: null };
+  const languageId = parseId(input);
+  if (!languageId || !(await isActiveLanguage(languageId))) {
+    return { error: "Please choose a language from the list." };
+  }
+  return { value: languageId };
+}
 
 // GET /api/admin/users?role=customer&active=true&q=smith
 // Every account, sorted by username. All filters are optional:
@@ -56,6 +109,69 @@ router.get("/:id", async (req, res) => {
     res.json({ user });
   } catch (err) {
     console.error("Get user error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// POST /api/admin/users
+// Body: { username, password, phone, role, email?, account_type?, language_id? }
+// Creates an account with any role. Usernames follow the registration rules
+// (unique ignoring case, the typed capitalization kept) and can't be changed
+// later. account_type is required for customers and not allowed for staff.
+router.post("/", async (req, res) => {
+  const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
+  const password = typeof req.body.password === "string" ? req.body.password : "";
+  const role = req.body.role;
+
+  if (!username || !password || !req.body.phone) {
+    return res
+      .status(400)
+      .json({ error: "Username, phone number, and password are required." });
+  }
+  if (isPasswordTooLong(password)) {
+    return res
+      .status(400)
+      .json({ error: "Password is too long (72 characters at most)." });
+  }
+  if (!ROLES.includes(role)) {
+    return res
+      .status(400)
+      .json({ error: `Role must be one of: ${ROLES.join(", ")}.` });
+  }
+
+  const phone = checkPhone(req.body.phone);
+  const email = checkEmail(req.body.email);
+  const accountType = checkAccountType(role, req.body.account_type);
+  const problem = phone.error || email.error || accountType.error;
+  if (problem) {
+    return res.status(400).json({ error: problem });
+  }
+
+  try {
+    const language = await checkLanguage(req.body.language_id);
+    if (language.error) {
+      return res.status(400).json({ error: language.error });
+    }
+    if (await findByUsername(username)) {
+      return res.status(400).json({ error: "Username is already taken." });
+    }
+
+    const user = await createUserByAdmin({
+      username,
+      email: email.value,
+      phone: phone.value,
+      password,
+      role,
+      accountType: accountType.value,
+      languageId: language.value,
+    });
+    res.status(201).json({ user });
+  } catch (err) {
+    // 23505 = unique violation: someone took the username between our check and the insert.
+    if (err.code === "23505") {
+      return res.status(400).json({ error: "Username is already taken." });
+    }
+    console.error("Create user error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });
