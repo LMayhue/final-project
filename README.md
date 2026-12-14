@@ -91,7 +91,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 
 ## API reference
 
-Every route returns JSON. Errors always look like `{ "error": "message" }`, with status 400 (bad input), 401 (not logged in), 403 (wrong role), 404 (not found, or belongs to someone else) or 500 (server error). Login uses an HTTP-only `session_id` cookie, so the browser sends it automatically.
+Every route returns JSON. Errors always look like `{ "error": "message" }`, with status 400 (bad input, including a body that isn't valid JSON), 401 (not logged in), 403 (wrong role), 404 (not found, or belongs to someone else), 409 (changed by someone else first), 413 (body over 100 KB) or 500 (server error). Login uses an HTTP-only `session_id` cookie, so the browser sends it automatically.
 
 "Staff" means employees and admins. Ids in URLs must be positive whole numbers.
 
@@ -195,6 +195,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read). |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
+| `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |

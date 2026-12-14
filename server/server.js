@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import { create } from "express-handlebars";
 import { loadUser } from "./middleware/auth.js";
 import { apiNotFound } from "./middleware/notFound.js";
+import { apiErrorHandler } from "./middleware/errors.js";
 
 import authController from "./controllers/auth.js";
 import categoriesController from "./controllers/categories.js";
@@ -45,6 +46,10 @@ app.use("/api/admin/users", adminUsersController);
 
 // Any other /api URL is a JSON 404, not the React page.
 app.use("/api", apiNotFound);
+
+// Errors in /api requests (like a body that isn't valid JSON) come back as
+// { error } JSON, not Express's HTML error page.
+app.use("/api", apiErrorHandler);
 
 // Serve the React app
 if (process.env.NODE_ENV === "production") {
