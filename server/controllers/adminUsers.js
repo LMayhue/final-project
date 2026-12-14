@@ -1,6 +1,7 @@
 import express from "express";
 import { requireAdmin } from "../middleware/auth.js";
-import { ROLES, listUsers } from "../models/users.js";
+import { ROLES, listUsers, findUserForAdmin } from "../models/users.js";
+import { parseId } from "../utils/ids.js";
 
 const router = express.Router();
 
@@ -35,6 +36,26 @@ router.get("/", async (req, res) => {
     res.json({ users });
   } catch (err) {
     console.error("List users error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// GET /api/admin/users/:id
+// One account, with its order count.
+router.get("/:id", async (req, res) => {
+  const userId = parseId(req.params.id);
+  if (!userId) {
+    return res.status(400).json({ error: "Invalid user id." });
+  }
+
+  try {
+    const user = await findUserForAdmin(userId);
+    if (!user) {
+      return res.status(404).json({ error: "User not found." });
+    }
+    res.json({ user });
+  } catch (err) {
+    console.error("Get user error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });

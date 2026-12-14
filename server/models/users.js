@@ -122,3 +122,15 @@ export async function listUsers({ role, active, search }) {
   );
   return result.rows;
 }
+
+// One account as admins see it, or null if there's no such account.
+export async function findUserForAdmin(userId) {
+  const result = await pool.query(
+    `SELECT ${ADMIN_COLUMNS}
+     FROM users
+     LEFT JOIN languages ON users.language_id = languages.id
+     WHERE users.id = $1`,
+    [userId]
+  );
+  return result.rows[0] || null;
+}
