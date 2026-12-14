@@ -68,7 +68,11 @@ These rules come from the original project's design doc and apply unchanged.
 - Usernames are unique ignoring case (`Logan` and `logan` can't both exist) and are matched ignoring case at login; the typed capitalization is kept for display. Passwords are case-sensitive, accept any characters, are never trimmed, and are limited to 72 bytes (bcrypt's limit).
 - Every account needs a US 10-digit phone number. Email is optional, compared ignoring case, and may be shared by several accounts. Customers also have an account type (personal / business / city; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
 - Customers edit their own email, phone and language. Any logged-in user can change their own password. Admins reset forgotten passwords; there is no "forgot password" flow.
-- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation.**
+- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation**, enforced on the server too: the request must include `{ confirm: true }`, which React sends only after the second dialog.
+- **Admins can't deactivate, delete, or change the role of their own account.** This also guarantees there is always at least one admin.
+- **Usernames never change** after an account is created.
+- Admin password resets: the admin types the new password, and the account is logged out on every device. Deactivating also logs the account out everywhere.
+- Employees and admins have no account type (`account_type` is NULL). Changing an account to a staff role clears it; changing one to customer requires choosing an account type.
 
 **Orders:**
 - The cart is saved in the database (`cart_items`). An order copies the cart into `order_items` (variant, quantity, and custom length for cut pipe).
