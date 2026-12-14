@@ -2,6 +2,52 @@ import pool from "../db/connection.js";
 
 // Order statuses as stored in the database (see migration 003).
 // The React app turns these into labels like "In Progress".
+export const ORDER_STATUSES = [
+  "submitted",
+  "in_progress",
+  "ready",
+  "picked_up",
+  "cancelled",
+];
+
+// The columns every order list shows. line_count is how many lines the order has.
+const ORDER_SUMMARY_COLUMNS = `
+  orders.id, orders.status, orders.pickup_date, orders.notes,
+  orders.created_at, orders.updated_at, orders.cancelled_at,
+  (SELECT COUNT(*)::INTEGER FROM order_items WHERE order_items.order_id = orders.id) AS line_count`;
+
+// One customer's own orders, newest first. status is optional: null means all.
+// ($2::TEXT IS NULL OR ...) lets one query handle both "filtered" and "all".
+export async function listOrdersForUser(userId, status) {
+  const result = await pool.query(
+    `SELECT ${ORDER_SUMMARY_COLUMNS}
+     FROM orders
+     WHERE orders.user_id = $1
+       AND ($2::TEXT IS NULL OR orders.status = $2)
+     ORDER BY orders.created_at DESC, orders.id DESC`,
+    [userId, status]
+  );
+  return result.rows;
+}
+
+// Every order, for the staff queue: soonest pickup first, then oldest order
+// first. Includes who placed it and how to reach them. customer_language is
+// null for "No preference". status is optional: null means all.
+export async function listAllOrders(status) {
+  const result = await pool.query(
+    `SELECT ${ORDER_SUMMARY_COLUMNS},
+            users.username AS customer_username,
+            users.phone AS customer_phone,
+            languages.name AS customer_language
+     FROM orders
+     JOIN users ON orders.user_id = users.id
+     LEFT JOIN languages ON users.language_id = languages.id
+     WHERE ($1::TEXT IS NULL OR orders.status = $1)
+     ORDER BY orders.pickup_date, orders.created_at, orders.id`,
+    [status]
+  );
+  return result.rows;
+}
 
 // Turns a user's cart into a new order, all in one transaction: create the
 // order, copy every cart line into order_items, then empty the cart. If any

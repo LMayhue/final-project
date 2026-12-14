@@ -1,11 +1,16 @@
 import express from "express";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, isStaff } from "../middleware/auth.js";
 import {
   earliestPickupDate,
   latestPickupDate,
   checkPickupDate,
 } from "../utils/pickupDates.js";
-import { createOrderFromCart } from "../models/orders.js";
+import {
+  ORDER_STATUSES,
+  createOrderFromCart,
+  listOrdersForUser,
+  listAllOrders,
+} from "../models/orders.js";
 
 const router = express.Router();
 
@@ -67,6 +72,29 @@ router.post("/", async (req, res) => {
     res.status(201).json({ order: result.order });
   } catch (err) {
     console.error("Create order error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// GET /api/orders?status=ready
+// Customers get only their own orders, newest first. Staff (employees and
+// admins) get every order, soonest pickup first, with the customer's username,
+// phone and language. ?status= is optional and filters to one status.
+router.get("/", async (req, res) => {
+  const status = req.query.status || null;
+  if (status && !ORDER_STATUSES.includes(status)) {
+    return res.status(400).json({
+      error: `Status must be one of: ${ORDER_STATUSES.join(", ")}.`,
+    });
+  }
+
+  try {
+    const orders = isStaff(req.user)
+      ? await listAllOrders(status)
+      : await listOrdersForUser(req.user.id, status);
+    res.json({ orders });
+  } catch (err) {
+    console.error("List orders error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });
