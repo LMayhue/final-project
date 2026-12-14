@@ -98,6 +98,11 @@ Every route returns JSON. Errors always look like `{ "error": "message" }`, with
 | `GET /api/categories/:id/items` | Anyone | — | `{ category, items: [{ id, name }] }`, only items with something to order |
 | `GET /api/items/:id` | Anyone | — | `{ item: { id, name, category_id, category_name, variants: [{ id, label, allows_custom_length }] } }` |
 
+### Languages (`/api/languages`)
+| Method and route | Who | Body | Returns |
+|---|---|---|---|
+| `GET /api/languages` | Anyone | — | `{ languages: [{ id, name }] }`, active languages only. "No preference" is no language (`language_id: null`). |
+
 ### Cart (`/api/cart`)
 Each logged-in user (any role) has their own cart. Every route returns the whole cart: `{ items: [{ id, variant_id, item_id, item_name, variant_label, quantity, custom_length, available }] }`. `available` is `false` when an item was hidden after it was added. Lines that belong to someone else get 404.
 
@@ -153,10 +158,12 @@ Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. D
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
+| `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
+| `models/languages.js` | Language queries. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
 | `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read). |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |

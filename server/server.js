@@ -13,6 +13,7 @@ import categoriesController from "./controllers/categories.js";
 import itemsController from "./controllers/items.js";
 import cartController from "./controllers/cart.js";
 import ordersController from "./controllers/orders.js";
+import languagesController from "./controllers/languages.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,6 +39,7 @@ app.use("/api/categories", categoriesController);
 app.use("/api/items", itemsController);
 app.use("/api/cart", cartController);
 app.use("/api/orders", ordersController);
+app.use("/api/languages", languagesController);
 
 // Any other /api URL is a JSON 404, not the React page.
 app.use("/api", apiNotFound);
