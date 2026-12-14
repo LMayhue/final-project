@@ -215,6 +215,15 @@ export async function reactivateUser(userId) {
   return findUserForAdmin(userId);
 }
 
+// Deletes an account for good. The foreign keys from the migrations do the
+// rest: ON DELETE CASCADE removes its orders (and their order_items), cart,
+// sessions and notifications, and orders it cancelled for other people keep
+// their row with cancelled_by set to NULL. Returns false if there's no such account.
+export async function deleteUser(userId) {
+  const result = await pool.query("DELETE FROM users WHERE id = $1", [userId]);
+  return result.rowCount > 0;
+}
+
 // One account as admins see it, or null if there's no such account.
 export async function findUserForAdmin(userId) {
   const result = await pool.query(

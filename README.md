@@ -16,7 +16,7 @@ Progress against the core features in the proposal. This list is updated as feat
 | Cart saved in the database | Done | Not started |
 | Orders: submit with pickup-date rules, view, cancel | Done | Not started |
 | Staff order queue: filter, sort, change status | Done | Not started |
-| Admin account management | In progress | Not started |
+| Admin account management | Done | Not started |
 | Contact page | — | Not started |
 
 None of the stretch features (catalog editor, notifications, language management, automatic deletion of cancelled orders, profile editing and password change) are started yet. Custom cut lengths for pipe already work in the cart and orders API.
@@ -138,6 +138,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `POST /api/admin/users/:id/password` | Admin | `{ password }` | Sets a new password the admin chose (same rules as registration) and logs the account out on every device. Returns `{ message }`. |
 | `POST /api/admin/users/:id/deactivate` | Admin | `{ confirm: true }` | The account can't log in and is logged out everywhere; its orders and data stay. Refused without `confirm: true` (the second confirmation) and for your own account. Returns `{ user }`. |
 | `POST /api/admin/users/:id/reactivate` | Admin | — | Lets a deactivated account log in again. Returns `{ user }`. |
+| `DELETE /api/admin/users/:id` | Admin | `{ confirm: true }` | Deletes the account with all its orders, cart and sessions. Can't be undone. Refused without `confirm: true` and for your own account. Returns `{ message, deleted_orders }`. |
 
 ## Project files
 
@@ -175,7 +176,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
-| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`. |
+| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |

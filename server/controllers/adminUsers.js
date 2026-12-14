@@ -11,6 +11,7 @@ import {
   resetPassword,
   deactivateUser,
   reactivateUser,
+  deleteUser,
 } from "../models/users.js";
 import { isActiveLanguage } from "../models/languages.js";
 import { parseId } from "../utils/ids.js";
@@ -357,6 +358,47 @@ router.post("/:id/reactivate", async (req, res) => {
     res.json({ user });
   } catch (err) {
     console.error("Reactivate user error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// DELETE /api/admin/users/:id
+// Body: { confirm: true }
+// Deletes an account and all of its orders, cart and sessions. This can't be
+// undone, so like deactivating it needs the second confirmation
+// (confirm: true). Admins can't delete their own account.
+// Returns how many orders were deleted with it.
+router.delete("/:id", async (req, res) => {
+  const userId = parseId(req.params.id);
+  if (!userId) {
+    return res.status(400).json({ error: "Invalid user id." });
+  }
+  if (req.body.confirm !== true) {
+    return res
+      .status(400)
+      .json({ error: "Please confirm that you want to delete this account." });
+  }
+  if (userId === req.user.id) {
+    return res.status(400).json({ error: "You can't delete your own account." });
+  }
+
+  try {
+    const current = await findUserForAdmin(userId);
+    if (!current) {
+      return res.status(404).json({ error: "User not found." });
+    }
+
+    const deleted = await deleteUser(userId);
+    if (!deleted) {
+      // Someone else deleted it between our check and now.
+      return res.status(404).json({ error: "User not found." });
+    }
+    res.json({
+      message: `Deleted ${current.username} and ${current.order_count} order(s).`,
+      deleted_orders: current.order_count,
+    });
+  } catch (err) {
+    console.error("Delete user error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });
