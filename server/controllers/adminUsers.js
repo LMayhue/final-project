@@ -9,6 +9,8 @@ import {
   createUserByAdmin,
   updateUserByAdmin,
   resetPassword,
+  deactivateUser,
+  reactivateUser,
 } from "../models/users.js";
 import { isActiveLanguage } from "../models/languages.js";
 import { parseId } from "../utils/ids.js";
@@ -292,6 +294,69 @@ router.post("/:id/password", async (req, res) => {
     res.json({ message: "Password reset. The account has been logged out everywhere." });
   } catch (err) {
     console.error("Reset password error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// POST /api/admin/users/:id/deactivate
+// Body: { confirm: true }
+// Stops an account from logging in and logs it out everywhere; its orders and
+// other data stay. This needs a second confirmation: React sends
+// confirm: true only after the admin clicks through a second "Are you sure?"
+// step, and without it the server refuses. Admins can't deactivate themselves.
+router.post("/:id/deactivate", async (req, res) => {
+  const userId = parseId(req.params.id);
+  if (!userId) {
+    return res.status(400).json({ error: "Invalid user id." });
+  }
+  if (req.body.confirm !== true) {
+    return res
+      .status(400)
+      .json({ error: "Please confirm that you want to deactivate this account." });
+  }
+  if (userId === req.user.id) {
+    return res.status(400).json({ error: "You can't deactivate your own account." });
+  }
+
+  try {
+    const current = await findUserForAdmin(userId);
+    if (!current) {
+      return res.status(404).json({ error: "User not found." });
+    }
+    if (!current.active) {
+      return res.status(400).json({ error: "This account is already deactivated." });
+    }
+
+    const user = await deactivateUser(userId);
+    res.json({ user });
+  } catch (err) {
+    console.error("Deactivate user error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// POST /api/admin/users/:id/reactivate
+// Lets a deactivated account log in again. No confirmation needed, since it's
+// easy to undo.
+router.post("/:id/reactivate", async (req, res) => {
+  const userId = parseId(req.params.id);
+  if (!userId) {
+    return res.status(400).json({ error: "Invalid user id." });
+  }
+
+  try {
+    const current = await findUserForAdmin(userId);
+    if (!current) {
+      return res.status(404).json({ error: "User not found." });
+    }
+    if (current.active) {
+      return res.status(400).json({ error: "This account is already active." });
+    }
+
+    const user = await reactivateUser(userId);
+    res.json({ user });
+  } catch (err) {
+    console.error("Reactivate user error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });

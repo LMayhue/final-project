@@ -190,6 +190,31 @@ export async function resetPassword(userId, password) {
   }
 }
 
+// Deactivates an account: it can't log in, and all its data (orders, cart)
+// stays. Its sessions are deleted in the same transaction, so it's logged out
+// everywhere right away.
+export async function deactivateUser(userId) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("UPDATE users SET active = FALSE WHERE id = $1", [userId]);
+    await client.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+  return findUserForAdmin(userId);
+}
+
+// Lets a deactivated account log in again.
+export async function reactivateUser(userId) {
+  await pool.query("UPDATE users SET active = TRUE WHERE id = $1", [userId]);
+  return findUserForAdmin(userId);
+}
+
 // One account as admins see it, or null if there's no such account.
 export async function findUserForAdmin(userId) {
   const result = await pool.query(
