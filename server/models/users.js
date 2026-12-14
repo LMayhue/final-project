@@ -163,6 +163,33 @@ export async function updateUserByAdmin(
   return findUserForAdmin(userId);
 }
 
+// Sets a new password for an account and logs it out everywhere (deletes all
+// its sessions), in one transaction so both happen or neither does.
+// Returns false if there's no such account.
+export async function resetPassword(userId, password) {
+  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const updated = await client.query(
+      "UPDATE users SET password_hash = $2 WHERE id = $1",
+      [userId, passwordHash]
+    );
+    if (updated.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    await client.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+    await client.query("COMMIT");
+    return true;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 // One account as admins see it, or null if there's no such account.
 export async function findUserForAdmin(userId) {
   const result = await pool.query(

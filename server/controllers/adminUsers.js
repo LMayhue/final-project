@@ -8,6 +8,7 @@ import {
   findByUsername,
   createUserByAdmin,
   updateUserByAdmin,
+  resetPassword,
 } from "../models/users.js";
 import { isActiveLanguage } from "../models/languages.js";
 import { parseId } from "../utils/ids.js";
@@ -257,6 +258,40 @@ router.patch("/:id", async (req, res) => {
     res.json({ user });
   } catch (err) {
     console.error("Update user error:", err);
+    res.status(500).json({ error: "Server error." });
+  }
+});
+
+// POST /api/admin/users/:id/password
+// Body: { password }
+// Sets a new password the admin chose (for a customer who forgot theirs; the
+// admin tells them the new one). The account is logged out on every device,
+// so the new password is needed to get back in. Same password rules as
+// registration: any characters, never trimmed, at most 72 bytes.
+router.post("/:id/password", async (req, res) => {
+  const userId = parseId(req.params.id);
+  const password = typeof req.body.password === "string" ? req.body.password : "";
+
+  if (!userId) {
+    return res.status(400).json({ error: "Invalid user id." });
+  }
+  if (!password) {
+    return res.status(400).json({ error: "A new password is required." });
+  }
+  if (isPasswordTooLong(password)) {
+    return res
+      .status(400)
+      .json({ error: "Password is too long (72 characters at most)." });
+  }
+
+  try {
+    const done = await resetPassword(userId, password);
+    if (!done) {
+      return res.status(404).json({ error: "User not found." });
+    }
+    res.json({ message: "Password reset. The account has been logged out everywhere." });
+  } catch (err) {
+    console.error("Reset password error:", err);
     res.status(500).json({ error: "Server error." });
   }
 });
