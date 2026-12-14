@@ -107,6 +107,18 @@ export async function findProfile(userId) {
   return result.rows[0] || null;
 }
 
+// Saves a customer's edits to their own profile. Only email, phone and
+// language can be written here: role and account_type are not in this query
+// at all, so profile editing can never change them. The controller works out
+// the full new values. Returns the updated profile.
+export async function updateProfile(userId, { email, phone, languageId }) {
+  await pool.query(
+    "UPDATE users SET email = $2, phone = $3, language_id = $4 WHERE id = $1",
+    [userId, email, phone, languageId]
+  );
+  return findProfile(userId);
+}
+
 // ---- Admin account management ----
 
 export const ROLES = ["customer", "employee", "admin"];

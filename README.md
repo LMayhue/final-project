@@ -116,6 +116,7 @@ The logged-in user's own account. These routes always act on the account in the 
 | Method and route | Who | Body | Does |
 |---|---|---|---|
 | `GET /api/profile` | Logged in | — | `{ profile: { id, username, email, phone, role, account_type, language_id, language, created_at } }` |
+| `PATCH /api/profile` | Customers | any of `{ email, phone, language_id }` | Edits your own contact details and language; fields not sent stay as they are. `""` or `null` clears email; `null` language means "No preference". Sending `role` or `account_type` is refused (403), as are `username` and `password` (400). Employees and admins get 403: an admin edits staff accounts. Returns `{ profile }`. |
 
 ### Languages (`/api/languages`)
 | Method and route | Who | Body | Returns |
@@ -196,7 +197,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
-| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`. Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
+| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
