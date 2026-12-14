@@ -56,7 +56,13 @@ export async function verifyPassword(password, passwordHash) {
 
 // Creates a login session with a random ID. expires_at defaults to 7 days
 // from now in the database (see migration 001).
+// It also deletes every session that has already expired (anyone's): they
+// can never be used again, and without this the table only ever grows.
+// Logging in is a good moment for this cleanup, since it happens often but
+// not on every request.
 export async function createSession(userId) {
+  await pool.query("DELETE FROM sessions WHERE expires_at <= NOW()");
+
   const sessionId = crypto.randomBytes(32).toString("hex");
   await pool.query(
     "INSERT INTO sessions (session_id, user_id) VALUES ($1, $2)",
