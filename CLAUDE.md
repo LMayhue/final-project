@@ -21,7 +21,10 @@ npm run client-dev   # Vite on :5173
 
 Open the app at **http://localhost:3000**, never at :5173. Cookies and `/api` calls only work on the Express port.
 
-**Tooling:** node and npm are installed in WSL through nvm, not on Windows. Run them with `wsl -d Ubuntu -- bash -ic "cd ~/cs2610/final-project && <cmd>"`. `gh` is installed on Windows, not in WSL.
+**Tooling:** node and npm are installed in WSL through nvm, not on Windows. Run them with `wsl -d Ubuntu -- bash -ic "cd ~/cs2610/final-project && <cmd>"`. `gh` is installed on Windows, not in WSL. Run `git` through WSL too (Windows git refuses the `\\wsl.localhost` path as "dubious ownership").
+- `node --watch` (`npm run server-dev`) doesn't see edits made from Windows through `\\wsl.localhost`. The user's own server on :3000 keeps running old code until they restart it, so tell them to restart it, and never stop it yourself.
+- **Testing the API:** the database user can't create databases, and the user's real tables must not be changed without asking (test data is loaded only when they say so). Test in a throwaway schema instead: create a schema (e.g. `claude_test`), run every migration and `server/test-data/catalog.sql` into it with `SET search_path`, start a temporary server on another port (e.g. 3005) with `DATABASE_URL` plus `?options=-c%20search_path%3Dclaude_test`, call it with curl, then stop the server and `DROP SCHEMA ... CASCADE`.
+- Run `psql` with `-X`: the user's `.psqlrc` prints "Pager usage is off", which breaks scripted output.
 
 ## Project structure
 
@@ -35,6 +38,8 @@ server/
   controllers/         Express routers, one per resource, mounted under /api/...
   models/              all SQL lives here; controllers call model functions
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff; notFound.js: apiNotFound)
+  utils/               small helpers with no SQL: phone.js, ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
+  test-data/           optional .sql files the user runs by hand with psql (catalog.sql); not migrations
   views/index.handlebars  the only server-rendered page
 client/src/
   main.jsx, App.jsx    entry point and client-side routes
@@ -67,8 +72,11 @@ These rules come from the original project's design doc and apply unchanged.
 
 **Orders:**
 - The cart is saved in the database (`cart_items`). An order copies the cart into `order_items` (variant, quantity, and custom length for cut pipe).
-- Customers can't edit an order after submitting it. Orders can have free-text notes.
-- Statuses: `Submitted → In Progress → Ready → Picked Up`, plus `Cancelled`. Customers can cancel only while an order is `Submitted` or `In Progress`. Staff can cancel at any status except `Picked Up`.
+- **Any logged-in user (customer, employee or admin) has a cart and can place orders.** Guests have neither.
+- A cart line holds a quantity of 1–9,999. Cut-to-length pipe needs a length in **whole feet** (no decimals); other items can't have one.
+- If an admin hides an item or variant that's already in a cart, the line stays in the cart marked unavailable, and the order is refused until it's removed.
+- Customers can't edit an order after submitting it. Orders can have free-text notes, at most 500 characters.
+- Statuses: `Submitted → In Progress → Ready → Picked Up`, plus `Cancelled`. Staff move an order **one step forward or one step back** (back is for undoing a mistake). Nothing moves out of `Picked Up` or `Cancelled`. Customers can cancel only while an order is `Submitted` or `In Progress`. Staff can cancel at any status except `Picked Up`.
 - Cancelled orders stay visible and are deleted automatically 48 hours after cancellation (stretch).
 - Customers see only their own orders. Employees and admins see all orders, including the customer's phone and language.
 
@@ -102,5 +110,6 @@ These rules come from the original project's design doc and apply unchanged.
 - **Ask before assuming.** When something is unclear, give the options with a recommendation, and let the user decide.
 - **Update `README.md` as part of every change** that adds, removes or renames files, or changes setup, scripts or features.
 - **Suggest a commit** (with a drafted message) after each working feature, before a big or risky change, and after each bug fix. Commit only when the user approves, and never push unless told to.
+- **Commit size:** one commit per API route. A supporting change, fix or new helper that's a separate thing gets its own commit too; use judgment about what belongs together. When the user asks for work to be committed this way (as they did for the cart and orders APIs), that request approves those commits.
 - The user reviews every change and tests by hand in the browser for each role, so say what to click to check a change.
 - `docs/instructions.md` (the assignment text) is gitignored and must stay out of the public repo. `docs/features_to_add.md` holds ideas beyond the proposal. Don't build them unless asked.

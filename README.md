@@ -4,7 +4,22 @@ CS 2610 final project. Customers of Logan's Plumbing Supply build a parts order 
 
 **Stack:** React (Vite, React Router) single-page app → Express JSON API → PostgreSQL. Express renders only the first page (`server/views/index.handlebars`), which loads the React app; React renders everything else.
 
-> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `customer` account with a `personal` account type, which only an admin can change to `business` or `city`. The read-only catalog API is in place (`GET /api/categories`, `GET /api/categories/:id/items`, `GET /api/items/:id`); there are no catalog pages in React yet. Cart API (any logged-in user): `GET /api/cart`, `POST /api/cart`, `PATCH /api/cart/:id`, `DELETE /api/cart/:id`, `DELETE /api/cart`. A cart line holds 1–9,999 of a variant; cut pipe needs a length in whole feet. Orders API (any logged-in user): `GET /api/orders/pickup-window`, `POST /api/orders`, `GET /api/orders` and `GET /api/orders/:id` (customers see their own; employees and admins see all), `PATCH /api/orders/:id/status` (staff only), `POST /api/orders/:id/cancel`. There are no cart or order pages in React yet. This README will be updated as features are built.
+## Status
+
+Progress against the core features in the proposal. This list is updated as features are built.
+
+| Feature | Server API | React pages |
+|---|---|---|
+| Database schema (`server/migrations/`) | Done | — |
+| Login, logout, registration (registering creates a `personal` customer account) | Done | Done |
+| Catalog browsing | Done | Not started |
+| Cart saved in the database | Done | Not started |
+| Orders: submit with pickup-date rules, view, cancel | Done | Not started |
+| Staff order queue: filter, sort, change status | Done | Not started |
+| Admin account management | Not started | Not started |
+| Contact page | — | Not started |
+
+None of the stretch features (catalog editor, notifications, language management, automatic deletion of cancelled orders, profile editing and password change) are started yet. Custom cut lengths for pipe already work in the cart and orders API.
 
 ## Setup
 
@@ -32,7 +47,7 @@ CS 2610 final project. Customers of Logan's Plumbing Supply build a parts order 
 
 ### Test data (optional)
 
-The migrations create empty catalog tables. To fill them with a sample catalog, run this after `npm run migrate` (uses the `DATABASE_URL` from your `.env`):
+The migrations create empty catalog tables. To fill them with a sample catalog, run this after `npm run migrate`, putting the `DATABASE_URL` from your `.env` in place of the example URL:
 
 ```bash
 psql "postgres://your_user:your_password@localhost:5432/your_db" -f server/test-data/catalog.sql
@@ -60,6 +75,52 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `npm run client-dev` | Starts the Vite dev server for React |
 | `npm run migrate` | Applies any new SQL files in `server/migrations/` |
 
+> **Editing from Windows (WSL):** if the project lives in WSL and you edit files from Windows (for example VS Code opened through `\\wsl.localhost`), `npm run server-dev` may not notice the changes. Stop it (Ctrl+C) and start it again to load them.
+
+## API reference
+
+Every route returns JSON. Errors always look like `{ "error": "message" }`, with status 400 (bad input), 401 (not logged in), 403 (wrong role), 404 (not found, or belongs to someone else) or 500 (server error). Login uses an HTTP-only `session_id` cookie, so the browser sends it automatically.
+
+"Staff" means employees and admins. Ids in URLs must be positive whole numbers.
+
+### Auth (`/api/auth`)
+| Method and route | Who | Body | Returns |
+|---|---|---|---|
+| `POST /api/auth/register` | Anyone | `{ username, password, phone, email? }` | `{ user }` and logs in. Always a `customer` with a `personal` account type. |
+| `POST /api/auth/login` | Anyone | `{ username, password }` | `{ user }`. Deactivated accounts get 403. |
+| `POST /api/auth/logout` | Anyone | — | `{ message }` |
+| `GET /api/auth/me` | Anyone | — | `{ user }`, or `{ user: null }` if not logged in |
+
+### Catalog (`/api/categories`, `/api/items`)
+| Method and route | Who | Body | Returns |
+|---|---|---|---|
+| `GET /api/categories` | Anyone | — | `{ categories: [{ id, name }] }` |
+| `GET /api/categories/:id/items` | Anyone | — | `{ category, items: [{ id, name }] }`, only items with something to order |
+| `GET /api/items/:id` | Anyone | — | `{ item: { id, name, category_id, category_name, variants: [{ id, label, allows_custom_length }] } }` |
+
+### Cart (`/api/cart`)
+Each logged-in user (any role) has their own cart. Every route returns the whole cart: `{ items: [{ id, variant_id, item_id, item_name, variant_label, quantity, custom_length, available }] }`. `available` is `false` when an item was hidden after it was added. Lines that belong to someone else get 404.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/cart` | Logged in | — | Shows the cart |
+| `POST /api/cart` | Logged in | `{ variant_id, quantity, custom_length? }` | Adds a variant. The same variant at the same length raises that line's quantity. Quantity 1–9,999. Cut-to-length pipe needs `custom_length` in whole feet; other items refuse one. |
+| `PATCH /api/cart/:id` | Logged in | `{ quantity }` | Changes a line's quantity (1–9,999) |
+| `DELETE /api/cart/:id` | Logged in | — | Removes one line |
+| `DELETE /api/cart` | Logged in | — | Empties the cart |
+
+### Orders (`/api/orders`)
+Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/orders/pickup-window` | Logged in | — | `{ earliest, latest }`: the allowed pickup dates for an order placed now |
+| `POST /api/orders` | Logged in | `{ pickup_date, notes? }` | Places an order from the whole cart and empties it. Returns 201 `{ order }`. The pickup date is checked against the store's rules; notes are at most 500 characters. Refused if the cart is empty or has unavailable lines. |
+| `GET /api/orders?status=` | Logged in | — | `{ orders }`. Customers: their own, newest first. Staff: every order, soonest pickup first, with `customer_username`, `customer_phone` and `customer_language`. `status` is optional. |
+| `GET /api/orders/:id` | Owner or staff | — | `{ order }` with its `items`. Staff also get the customer's contact details and `cancelled_by_username`. |
+| `PATCH /api/orders/:id/status` | Staff | `{ status }` | Moves the order one step forward or back along `submitted → in_progress → ready → picked_up`. Picked-up and cancelled orders can't change. 409 if someone else changed it first. |
+| `POST /api/orders/:id/cancel` | Owner or staff | — | Cancels the order. Customers: only while `submitted` or `in_progress`. Staff: any status except `picked_up`. Records when and by whom. |
+
 ## Project files
 
 ### Root
@@ -70,6 +131,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `CLAUDE.md` | Instructions for Claude Code: course requirements, business rules, code conventions, workflow. |
 | `package.json` | The project's single package file: dependencies for client and server, plus the npm scripts. |
 | `.env.example` | Template for `.env`, which holds the database URL and ports. `.env` itself is never committed. |
+| `.gitignore` | Files kept out of git: `node_modules/`, `.env`, the private docs, `.claude`, and build output. |
 
 ### Docs (`docs/`)
 | File | Contents |
@@ -91,12 +153,12 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
-| `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view the cart; add a variant (adding the same variant at the same length again raises the quantity, at most 9,999; cut-to-length pipe requires a whole-feet length, other items refuse one); change a line's quantity or remove a line (only your own lines; others' get 404); empty the cart. |
-| `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): the earliest and latest pickup dates for an order placed now; place an order from the cart (pickup date checked on the server; notes optional, at most 500 characters; refused if the cart is empty or has unavailable lines); list orders (customers: their own, newest first; staff: all, soonest pickup first, with the customer's username, phone and language; optional `?status=` filter); view one order with its lines (customers: only their own, others' get 404; staff also see the customer's contact details and who cancelled it); change an order's status (staff only; one step forward or back along submitted → in_progress → ready → picked_up; picked-up and cancelled orders can't change); cancel an order (customers: their own, while submitted or in progress; staff: any order not yet picked up; records when and by whom). |
-| `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read). |
+| `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
+| `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
+| `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read). |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). |
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
