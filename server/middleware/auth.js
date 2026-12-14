@@ -52,3 +52,15 @@ export function requireStaff(req, res, next) {
   }
   next();
 }
+
+// Middleware for admin-only routes (account management): 401 if not logged in,
+// 403 if logged in but not an admin. Employees are staff but not admins.
+export function requireAdmin(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ error: "You must be logged in." });
+  }
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ error: "Only admins can do that." });
+  }
+  next();
+}

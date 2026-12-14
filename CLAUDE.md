@@ -37,7 +37,7 @@ server/
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
   controllers/         Express routers, one per resource, mounted under /api/...
   models/              all SQL lives here; controllers call model functions
-  middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff; notFound.js: apiNotFound)
+  middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound)
   utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
   test-data/           optional .sql files the user runs by hand with psql (catalog.sql); not migrations
   views/index.handlebars  the only server-rendered page

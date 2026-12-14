@@ -159,7 +159,7 @@ Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. D
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
 | `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read). |
-| `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). |
+| `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
