@@ -230,6 +230,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/main.jsx` | React entry point; wraps the app in the router and auth provider. |
 | `src/App.jsx` | Root component; defines the client-side routes (see "Pages" below). |
 | `src/index.css` | All the styles, in one plain CSS file. `@media (max-width: 720px)` rules adjust the layout for phones. |
+| `src/storeInfo.js` | The store's address, phone and hours, shared by the Home and Contact pages. **Placeholders**: replace them with the real details. |
 | `src/utils/api.js` | `api(path, { method, body })`: calls the Express API, returns the JSON, and throws an `Error` with the server's `{ error }` message if the request fails. Every page uses it. |
 | `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
@@ -244,7 +245,7 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 
 | Route | File | Who | Shows |
 |---|---|---|---|
-| `/` | `Home.jsx` | Everyone | Welcome page. |
+| `/` | `Home.jsx` | Everyone | Welcome, main buttons for the user's role (guest: catalog, log in, register; customer: catalog, cart, orders; staff: order queue, catalog, and accounts for admins), "How ordering works" for guests and customers, and the store's address and hours. |
 | `/login`, `/register` | `Login.jsx`, `Register.jsx` | Guests | Log in, or create a personal customer account. |
 | `/catalog` | `Catalog.jsx` | Everyone | The categories. |
 | `/catalog/:categoryId` | `CategoryItems.jsx` | Everyone | The items in one category. |
