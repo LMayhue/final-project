@@ -159,7 +159,11 @@ function AddToCartForm({ item }) {
           </div>
 
           {error && <p className="error-message">{error}</p>}
-          {message && <p className="success-message">{message}</p>}
+          {message && (
+            <p className="success-message">
+              {message} <Link to="/cart">View cart</Link>
+            </p>
+          )}
 
           <button type="submit" className="btn btn-primary" disabled={submitting}>
             {submitting ? "Adding..." : "Add to cart"}

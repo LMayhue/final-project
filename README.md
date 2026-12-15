@@ -13,8 +13,8 @@ Progress against the core features in the proposal. This list is updated as feat
 | Database schema (`server/migrations/`) | Done | — |
 | Login, logout, registration (registering creates a `personal` customer account) | Done | Done |
 | Catalog browsing (with adding to the cart) | Done | Done |
-| Cart saved in the database | Done | Not started |
-| Orders: submit with pickup-date rules, view, cancel | Done | Not started |
+| Cart saved in the database | Done | Done |
+| Orders: submit with pickup-date rules, view, cancel | Done | Submit done (checkout on the Cart page); view and cancel not started |
 | Staff order queue: filter, sort, change status | Done | Not started |
 | Admin account management | Done | Not started |
 | Contact page | — | Not started |
@@ -251,5 +251,6 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/catalog` | `Catalog.jsx` | Everyone | The categories. |
 | `/catalog/:categoryId` | `CategoryItems.jsx` | Everyone | The items in one category. |
 | `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's sizes, and a form to add one to the cart: quantity, plus a length in whole feet for cut pipe. Guests get a link to log in. |
+| `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |
 | `src/assets/` | Images (`logo.png`). |

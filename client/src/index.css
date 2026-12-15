@@ -438,3 +438,116 @@ h2 {
 .form-row .form-group {
   flex: 1 1 10rem;
 }
+
+/* A button that looks like a red text link (Remove, Empty cart). */
+.btn-link-danger {
+  background: none;
+  color: #c9302c;
+  padding: 0.25rem 0.5rem;
+  text-decoration: underline;
+}
+
+.btn-link-danger:hover {
+  color: #a02622;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Cart: one row per line, details on the left and quantity/remove on the
+   right; on phones the controls wrap under the details. */
+.cart-lines {
+  list-style: none;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.cart-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.cart-line + .cart-line {
+  border-top: 1px solid #eee;
+}
+
+.cart-line.unavailable {
+  background-color: #fdf2f2;
+}
+
+.cart-line-details {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 14rem;
+}
+
+.cart-line-name {
+  color: #333;
+  font-weight: 600;
+}
+
+.cart-line-warning {
+  color: #c9302c;
+  font-size: 0.9rem;
+}
+
+.cart-line-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cart-line-quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.cart-line-quantity input {
+  width: 5.5rem;
+  padding: 0.4rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.cart-empty-row {
+  text-align: right;
+  margin: 0.5rem 0 1.5rem;
+}
+
+/* Checkout form under the cart */
+.checkout {
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+}
+
+.checkout h3 {
+  margin-bottom: 0.25rem;
+}
+
+.checkout > .hint {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.checkout .form-group .hint {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .checkout .btn-large {
+    width: 100%;
+  }
+}
