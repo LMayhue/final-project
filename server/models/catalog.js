@@ -40,7 +40,8 @@ export async function listItemsInCategory(categoryId) {
 // One active item with its category name, or null if it doesn't exist or is hidden.
 export async function findItemById(id) {
   const result = await pool.query(
-    `SELECT items.id, items.name, items.category_id, categories.name AS category_name
+    `SELECT items.id, items.name, items.image_file,
+            items.category_id, categories.name AS category_name
      FROM items
      JOIN categories ON items.category_id = categories.id
      WHERE items.id = $1 AND items.active`,

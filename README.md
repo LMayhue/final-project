@@ -65,6 +65,12 @@ npm run load-test-data
 
 It runs `server/test-data/catalog.sql` against the `DATABASE_URL` in your `.env`, all in one transaction, so if anything fails nothing is saved. It's safe to run more than once: rows that already exist are skipped. (You can also run the file yourself with `psql "<your DATABASE_URL>" -f server/test-data/catalog.sql`.)
 
+**Item pictures.** Items have no pictures by default; the item page shows a "No picture yet" box. To add one, put the file (JPG, PNG or WebP; square looks best) in `client/public/images/items/` and set the item's `image_file` to its name:
+
+```sql
+UPDATE items SET image_file = 'pvc-90-elbow.jpg' WHERE name = 'PVC 90° Elbow, Slip x Slip';
+```
+
 **Admin account.** A new database has no admin, and only an admin can create employee and admin accounts. To create the first admin, run this after `npm run migrate`:
 
 ```bash
@@ -116,7 +122,7 @@ Every route returns JSON. Errors always look like `{ "error": "message" }`, with
 |---|---|---|---|
 | `GET /api/categories` | Anyone | — | `{ categories: [{ id, name }] }` |
 | `GET /api/categories/:id/items` | Anyone | — | `{ category, items: [{ id, name }] }`, only items with something to order |
-| `GET /api/items/:id` | Anyone | — | `{ item: { id, name, category_id, category_name, variants: [{ id, label, allows_custom_length }] } }` |
+| `GET /api/items/:id` | Anyone | — | `{ item: { id, name, image_file, category_id, category_name, variants: [{ id, label, allows_custom_length }] } }`. `image_file` is a file name in `client/public/images/items/`, or `null` (see "Item pictures") |
 
 ### Profile (`/api/profile`)
 The logged-in user's own account. These routes always act on the account in the session cookie, never on an id from the request.
@@ -208,6 +214,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
+| `migrations/006_item_images.sql` | Adds `items.image_file`: an optional picture file name (see "Item pictures"). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
@@ -221,7 +228,8 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
 | `utils/numbers.js` | `parseWholeNumber`: checks that a request-body value (like a quantity or length) is a positive whole number. |
 | `utils/pickupDates.js` | The pickup-date rules (no Sundays; same day before noon, else the next pickup day; Sunday orders start Tuesday; at most 14 days out), in the server's local time: `earliestPickupDate`, `latestPickupDate`, `checkPickupDate`. |
-| `test-data/catalog.sql` | Optional test catalog (categories, items, variants). See "Test data" above. || `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
+| `test-data/catalog.sql` | Optional test catalog (categories, items, variants). See "Test data" above. |
+| `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
 ### Client (`client/`)
@@ -252,8 +260,8 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/login`, `/register` | `Login.jsx`, `Register.jsx` | Guests | Log in, or create a personal customer account. |
 | `/catalog` | `Catalog.jsx` | Everyone | The categories. |
 | `/catalog/:categoryId` | `CategoryItems.jsx` | Everyone | The items in one category. |
-| `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's sizes, and a form to add one to the cart: quantity, plus a length in whole feet for cut pipe. Guests get a link to log in. |
+| `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's picture (or a "No picture yet" box), a size dropdown, and a form to add it to the cart: quantity, plus a length in whole feet for cut pipe. Guests get a link to log in. |
+| `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
 | `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |
-| `src/assets/` | Images (`logo.png`). |

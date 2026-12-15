@@ -34,13 +34,33 @@ function ItemDetail() {
         <Link to={`/catalog/${item.category_id}`}>{item.category_name}</Link>
       </p>
       <h2>{item.name}</h2>
-      {item.variants.length === 0 ? (
-        <p>No sizes of this item can be ordered right now.</p>
-      ) : (
-        // key: start with a fresh form if the user goes to a different item.
-        <AddToCartForm key={item.id} item={item} />
-      )}
+      <div className="item-detail">
+        <ItemImage item={item} />
+        <div className="item-detail-form">
+          {item.variants.length === 0 ? (
+            <p>No sizes of this item can be ordered right now.</p>
+          ) : (
+            // key: start with a fresh form if the user goes to a different item.
+            <AddToCartForm key={item.id} item={item} />
+          )}
+        </div>
+      </div>
     </div>
+  );
+}
+
+// The item's picture from client/public/images/items/, or a placeholder box
+// when it has none (image_file is null).
+function ItemImage({ item }) {
+  if (!item.image_file) {
+    return <div className="item-image item-image-missing">No picture yet</div>;
+  }
+  return (
+    <img
+      className="item-image"
+      src={`/images/items/${item.image_file}`}
+      alt={item.name}
+    />
   );
 }
 
@@ -103,25 +123,24 @@ function AddToCartForm({ item }) {
 
   return (
     <form onSubmit={handleSubmit} className="add-to-cart">
-      <fieldset className="variant-picker">
-        <legend>Size</legend>
-        {item.variants.map((v) => (
-          <label
-            key={v.id}
-            className={v.id === variantId ? "variant-option selected" : "variant-option"}
-          >
-            <input
-              type="radio"
-              name="variant"
-              value={v.id}
-              checked={v.id === variantId}
-              onChange={() => setVariantId(v.id)}
-            />
-            {v.label}
-            {v.allows_custom_length && <span className="hint"> (cut to length)</span>}
-          </label>
-        ))}
-      </fieldset>
+      <div className="form-group">
+        <label htmlFor="variant">Size</label>
+        {/* A select's value is always a string, so variantId is turned back
+            into a number with Number(). "" is the "Choose a size" option. */}
+        <select
+          id="variant"
+          value={variantId ?? ""}
+          onChange={(e) => setVariantId(e.target.value ? Number(e.target.value) : null)}
+        >
+          {item.variants.length > 1 && <option value="">Choose a size</option>}
+          {item.variants.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.label}
+              {v.allows_custom_length ? " (cut to length)" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {user ? (
         <>
