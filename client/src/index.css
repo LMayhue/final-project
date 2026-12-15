@@ -225,6 +225,17 @@ h2 {
   text-align: center;
 }
 
+/* "Catalog › Fittings" links above a page's heading. */
+.breadcrumbs {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 0.5rem;
+}
+
+.breadcrumbs a {
+  color: #357abd;
+}
+
 /* A list of links shown as tappable rows (catalog categories and items). */
 .link-list {
   list-style: none;
