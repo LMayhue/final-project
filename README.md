@@ -57,13 +57,13 @@ Custom cut lengths for pipe already work in the cart and orders API.
 
 ### Test data (optional)
 
-The migrations create empty catalog tables. To fill them with a sample catalog, run this after `npm run migrate`, putting the `DATABASE_URL` from your `.env` in place of the example URL:
+The migrations create empty catalog tables. To fill them with a sample catalog (6 categories, 19 items and their sizes), run this after `npm run migrate`:
 
 ```bash
-psql "postgres://your_user:your_password@localhost:5432/your_db" -f server/test-data/catalog.sql
+npm run load-test-data
 ```
 
-It's safe to run more than once: rows that already exist are skipped.
+It runs `server/test-data/catalog.sql` against the `DATABASE_URL` in your `.env`, all in one transaction, so if anything fails nothing is saved. It's safe to run more than once: rows that already exist are skipped. (You can also run the file yourself with `psql "<your DATABASE_URL>" -f server/test-data/catalog.sql`.)
 
 **Admin account.** A new database has no admin, and only an admin can create employee and admin accounts. To create the first admin, run this after `npm run migrate`:
 
@@ -92,6 +92,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `npm run server-dev` | Starts Express with auto-restart on file changes |
 | `npm run client-dev` | Starts the Vite dev server for React |
 | `npm run migrate` | Applies any new SQL files in `server/migrations/` |
+| `npm run load-test-data` | Optional: loads the sample catalog from `server/test-data/catalog.sql` (see "Test data") |
 | `npm run create-first-admin` | Optional: creates the admin account from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` (see "Test data") |
 
 > **Editing from Windows (WSL):** if the project lives in WSL and you edit files from Windows (for example VS Code opened through `\\wsl.localhost`), `npm run server-dev` may not notice the changes. Stop it (Ctrl+C) and start it again to load them.
@@ -192,6 +193,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `server.js` | Creates the Express app, adds middleware, mounts the API routes, and serves the Handlebars page that loads React. |
 | `db/connection.js` | PostgreSQL connection pool. `DATE` columns come back as plain `"YYYY-MM-DD"` strings so they never shift by a day. |
 | `migrate.js` | Migration runner. Applies each new `.sql` file in `migrations/` once, in order, and records it in a `schema_migrations` table. |
+| `load-catalog.js` | Optional script (`npm run load-test-data`) that runs `test-data/catalog.sql` against the database in `.env`, in one transaction. |
 | `migrations/001_languages_users_sessions.sql` | `languages` (seeded with English and Spanish), `users` (role: customer, employee or admin; required phone, optional email, account type, language), and `sessions`. |
 | `migrations/002_catalog.sql` | `size_codes` (seeded with the code → inch table), `categories`, `items`, and `item_variants`. |
 | `migrations/003_cart_orders.sql` | `cart_items`, `orders` (status, pickup date, cancellation), and `order_items`. |
@@ -219,8 +221,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
 | `utils/numbers.js` | `parseWholeNumber`: checks that a request-body value (like a quantity or length) is a positive whole number. |
 | `utils/pickupDates.js` | The pickup-date rules (no Sundays; same day before noon, else the next pickup day; Sunday orders start Tuesday; at most 14 days out), in the server's local time: `earliestPickupDate`, `latestPickupDate`, `checkPickupDate`. |
-| `test-data/catalog.sql` | Optional test catalog (categories, items, variants). See "Test data" above. |
-| `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
+| `test-data/catalog.sql` | Optional test catalog (categories, items, variants). See "Test data" above. || `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
 ### Client (`client/`)

@@ -17,6 +17,7 @@ npm install
 npm run migrate      # apply new .sql files in server/migrations/
 npm run server-dev   # Express on :3000, auto-restarts
 npm run client-dev   # Vite on :5173
+npm run load-test-data       # optional test data: runs server/test-data/catalog.sql (one transaction)
 npm run create-first-admin   # optional test data: admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env
 ```
 
@@ -35,12 +36,13 @@ server/
   server.js            Express app, middleware, API route mounting, serves the SPA shell
   db/connection.js     pg pool
   migrate.js           migration runner (records applied files in schema_migrations)
+  load-catalog.js      optional: runs test-data/catalog.sql in one transaction (`npm run load-test-data`)
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
   controllers/         Express routers, one per resource, mounted under /api/...
   models/              all SQL lives here; controllers call model functions
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
   utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
-  test-data/           optional test data run by hand, not migrations: catalog.sql (psql), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
+  test-data/           optional test data run by hand, not migrations: catalog.sql (loaded by server/load-catalog.js, `npm run load-test-data`), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
   views/index.handlebars  the only server-rendered page
 client/src/
   main.jsx, App.jsx    entry point and client-side routes
@@ -57,7 +59,7 @@ The README has a guide to every file. Keep it current (see Workflow).
 
 - **SPA only.** Use client-side routing with no full-page reloads. The server must not render pages beyond the initial HTML shell.
 - **The API returns JSON** and is backed by PostgreSQL. The database must stay central to the app, not a trivial add-on.
-- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test data explained in the README (`.sql` files and `create-admin.js`).
+- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test data explained in the README (`npm run load-test-data` and `npm run create-first-admin`).
 - **`PROPOSAL.md` is the approved proposal. Never edit it.** It defines the scope: build the core features first, then the stretch features.
 - **`README.md` started from the proposal** and must be kept up to date as the project changes.
 - **The user must be able to explain all submitted code.** Prefer clear, conventional code over clever code, and explain anything non-obvious when asked.
