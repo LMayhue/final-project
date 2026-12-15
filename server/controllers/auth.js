@@ -7,6 +7,7 @@ import {
   deleteSession,
 } from "../models/users.js";
 import { normalizePhone } from "../utils/phone.js";
+import { isPasswordTooLong } from "../utils/passwords.js";
 
 const router = express.Router();
 
@@ -37,11 +38,6 @@ async function logIn(res, userId) {
   res.cookie("session_id", sessionId, SESSION_COOKIE_OPTIONS);
 }
 
-// bcrypt only uses the first 72 bytes of a password and silently ignores the
-// rest, so longer passwords are rejected instead of being quietly shortened.
-// (Accented letters and emoji take 2-4 bytes each, so this is bytes, not characters.)
-const MAX_PASSWORD_BYTES = 72;
-
 // POST /api/auth/register
 // Creates a customer account with a 'personal' account type and logs it in.
 // Role and account type are always set by the server, never the request; only an
@@ -60,7 +56,7 @@ router.post("/register", async (req, res) => {
       .json({ error: "Username, phone number, and password are required." });
   }
 
-  if (Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES) {
+  if (isPasswordTooLong(password)) {
     return res
       .status(400)
       .json({ error: "Password is too long (72 characters at most)." });
@@ -110,7 +106,7 @@ router.post("/login", async (req, res) => {
     // them would let bcrypt match on just the first 72 bytes.
     const valid =
       user &&
-      Buffer.byteLength(password, "utf8") <= MAX_PASSWORD_BYTES &&
+      !isPasswordTooLong(password) &&
       (await verifyPassword(password, user.password_hash));
     if (!valid) {
       return res.status(401).json({ error: "Invalid username or password." });

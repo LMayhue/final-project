@@ -35,3 +35,32 @@ export function requireAuth(req, res, next) {
   }
   next();
 }
+
+// "Staff" means employees and admins: they can see and process every order.
+export function isStaff(user) {
+  return Boolean(user) && (user.role === "employee" || user.role === "admin");
+}
+
+// Middleware for staff-only routes: 401 if not logged in, 403 if logged in
+// but not an employee or admin.
+export function requireStaff(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ error: "You must be logged in." });
+  }
+  if (!isStaff(req.user)) {
+    return res.status(403).json({ error: "Only store staff can do that." });
+  }
+  next();
+}
+
+// Middleware for admin-only routes (account management): 401 if not logged in,
+// 403 if logged in but not an admin. Employees are staff but not admins.
+export function requireAdmin(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ error: "You must be logged in." });
+  }
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ error: "Only admins can do that." });
+  }
+  next();
+}

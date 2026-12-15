@@ -17,11 +17,15 @@ npm install
 npm run migrate      # apply new .sql files in server/migrations/
 npm run server-dev   # Express on :3000, auto-restarts
 npm run client-dev   # Vite on :5173
+npm run create-first-admin   # optional test data: admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env
 ```
 
 Open the app at **http://localhost:3000**, never at :5173. Cookies and `/api` calls only work on the Express port.
 
-**Tooling:** node and npm are installed in WSL through nvm, not on Windows. Run them with `wsl -d Ubuntu -- bash -ic "cd ~/cs2610/final-project && <cmd>"`. `gh` is installed on Windows, not in WSL.
+**Tooling:** node and npm are installed in WSL through nvm, not on Windows. Run them with `wsl -d Ubuntu -- bash -ic "cd ~/cs2610/final-project && <cmd>"`. `gh` is installed on Windows, not in WSL. Run `git` through WSL too (Windows git refuses the `\\wsl.localhost` path as "dubious ownership").
+- `node --watch` (`npm run server-dev`) doesn't see edits made from Windows through `\\wsl.localhost`. The user's own server on :3000 keeps running old code until they restart it, so tell them to restart it, and never stop it yourself.
+- **Testing the API:** the database user can't create databases, and the user's real tables must not be changed without asking (test data is loaded only when they say so). Test in a throwaway schema instead: create a schema (e.g. `claude_test`), run every migration and `server/test-data/catalog.sql` into it with `SET search_path`, start a temporary server on another port (e.g. 3005) with `DATABASE_URL` plus `?options=-c%20search_path%3Dclaude_test`, call it with curl, then stop the server and `DROP SCHEMA ... CASCADE`.
+- Run `psql` with `-X`: the user's `.psqlrc` prints "Pager usage is off", which breaks scripted output.
 
 ## Project structure
 
@@ -34,7 +38,9 @@ server/
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
   controllers/         Express routers, one per resource, mounted under /api/...
   models/              all SQL lives here; controllers call model functions
-  middleware/auth.js   loadUser (sets req.user from session_id cookie), requireAuth
+  middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
+  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
+  test-data/           optional test data run by hand, not migrations: catalog.sql (psql), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
   views/index.handlebars  the only server-rendered page
 client/src/
   main.jsx, App.jsx    entry point and client-side routes
@@ -49,7 +55,7 @@ The README has a guide to every file. Keep it current (see Workflow).
 
 - **SPA only.** Use client-side routing with no full-page reloads. The server must not render pages beyond the initial HTML shell.
 - **The API returns JSON** and is backed by PostgreSQL. The database must stay central to the app, not a trivial add-on.
-- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test-data `.sql` files explained in the README.
+- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test data explained in the README (`.sql` files and `create-admin.js`).
 - **`PROPOSAL.md` is the approved proposal. Never edit it.** It defines the scope: build the core features first, then the stretch features.
 - **`README.md` started from the proposal** and must be kept up to date as the project changes.
 - **The user must be able to explain all submitted code.** Prefer clear, conventional code over clever code, and explain anything non-obvious when asked.
@@ -62,13 +68,20 @@ These rules come from the original project's design doc and apply unchanged.
 - **Self-registration (`/register`) always creates a `customer` with account type `personal`.** The server sets both; they never come from the request body. **Only an admin can change an account type** to `business` or `city` (after the store verifies them outside the site), and only admins can create employee or admin accounts or change a role. No customer-facing route (e.g. profile editing) may change `role` or `account_type`.
 - Usernames are unique ignoring case (`Logan` and `logan` can't both exist) and are matched ignoring case at login; the typed capitalization is kept for display. Passwords are case-sensitive, accept any characters, are never trimmed, and are limited to 72 bytes (bcrypt's limit).
 - Every account needs a US 10-digit phone number. Email is optional, compared ignoring case, and may be shared by several accounts. Customers also have an account type (personal / business / city; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
-- Customers edit their own email, phone and language. Any logged-in user can change their own password. Admins reset forgotten passwords; there is no "forgot password" flow.
-- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation.**
+- Customers edit their own email, phone and language (`/api/profile`); employees' and admins' details are edited by an admin. Any logged-in user can change their own password: it requires the current password and logs the account out on every device, including the current one. Admins reset forgotten passwords; there is no "forgot password" flow.
+- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation**, enforced on the server too: the request must include `{ confirm: true }`, which React sends only after the second dialog.
+- **Admins can't deactivate, delete, or change the role of their own account.** This also guarantees there is always at least one admin.
+- **Usernames never change** after an account is created.
+- Admin password resets: the admin types the new password, and the account is logged out on every device. Deactivating also logs the account out everywhere.
+- Employees and admins have no account type (`account_type` is NULL). Changing an account to a staff role clears it; changing one to customer requires choosing an account type.
 
 **Orders:**
 - The cart is saved in the database (`cart_items`). An order copies the cart into `order_items` (variant, quantity, and custom length for cut pipe).
-- Customers can't edit an order after submitting it. Orders can have free-text notes.
-- Statuses: `Submitted → In Progress → Ready → Picked Up`, plus `Cancelled`. Customers can cancel only while an order is `Submitted` or `In Progress`. Staff can cancel at any status except `Picked Up`.
+- **Any logged-in user (customer, employee or admin) has a cart and can place orders.** Guests have neither.
+- A cart line holds a quantity of 1–9,999. Cut-to-length pipe needs a length in **whole feet** (no decimals); other items can't have one.
+- If an admin hides an item or variant that's already in a cart, the line stays in the cart marked unavailable, and the order is refused until it's removed.
+- Customers can't edit an order after submitting it. Orders can have free-text notes, at most 500 characters.
+- Statuses: `Submitted → In Progress → Ready → Picked Up`, plus `Cancelled`. Staff move an order **one step forward or one step back** (back is for undoing a mistake). Nothing moves out of `Picked Up` or `Cancelled`. Customers can cancel only while an order is `Submitted` or `In Progress`. Staff can cancel at any status except `Picked Up`.
 - Cancelled orders stay visible and are deleted automatically 48 hours after cancellation (stretch).
 - Customers see only their own orders. Employees and admins see all orders, including the customer's phone and language.
 
@@ -89,6 +102,7 @@ These rules come from the original project's design doc and apply unchanged.
 ## Code conventions
 
 - Use parameterized SQL only (`$1, $2`), never string concatenation. Keep SQL in `server/models/`.
+- **Put every custom Express middleware in `server/middleware/`**, never inline in `server.js` or a controller. `server.js` and controllers import and mount it. (Package middleware like `express.json()` is just configured in `server.js`. The dev-only Vite redirect in `server.js` is the one exception, since it's part of the dev/production setup.)
 - **Enforce permissions on the server** in every route (role and ownership checks). Hiding a button in React doesn't count.
 - Errors come back as `{ error: "message" }` with the right status code (400 / 401 / 403 / 404 / 500).
 - Sessions use random IDs, expire, and live in HTTP-only cookies. Store passwords only as bcrypt hashes.
@@ -101,5 +115,6 @@ These rules come from the original project's design doc and apply unchanged.
 - **Ask before assuming.** When something is unclear, give the options with a recommendation, and let the user decide.
 - **Update `README.md` as part of every change** that adds, removes or renames files, or changes setup, scripts or features.
 - **Suggest a commit** (with a drafted message) after each working feature, before a big or risky change, and after each bug fix. Commit only when the user approves, and never push unless told to.
+- **Commit size:** one commit per API route. A supporting change, fix or new helper that's a separate thing gets its own commit too; use judgment about what belongs together. When the user asks for work to be committed this way (as they did for the cart and orders APIs), that request approves those commits.
 - The user reviews every change and tests by hand in the browser for each role, so say what to click to check a change.
 - `docs/instructions.md` (the assignment text) is gitignored and must stay out of the public repo. `docs/features_to_add.md` holds ideas beyond the proposal. Don't build them unless asked.

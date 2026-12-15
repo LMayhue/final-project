@@ -4,7 +4,29 @@ CS 2610 final project. Customers of Logan's Plumbing Supply build a parts order 
 
 **Stack:** React (Vite, React Router) single-page app → Express JSON API → PostgreSQL. Express renders only the first page (`server/views/index.handlebars`), which loads the React app; React renders everything else.
 
-> **Status:** The database schema is in place (see `server/migrations/`). Login, logout and registration work: registering creates a `customer` account with a `personal` account type, which only an admin can change to `business` or `city`. No other features are built yet. This README will be updated as features are built.
+## Status
+
+Progress against the core features in the proposal. This list is updated as features are built.
+
+| Feature | Server API | React pages |
+|---|---|---|
+| Database schema (`server/migrations/`) | Done | — |
+| Login, logout, registration (registering creates a `personal` customer account) | Done | Done |
+| Catalog browsing | Done | Not started |
+| Cart saved in the database | Done | Not started |
+| Orders: submit with pickup-date rules, view, cancel | Done | Not started |
+| Staff order queue: filter, sort, change status | Done | Not started |
+| Admin account management | Done | Not started |
+| Contact page | — | Not started |
+
+Stretch features:
+
+| Feature | Server API | React pages |
+|---|---|---|
+| Profile editing and password change | Done | Not started |
+| Notifications, language management, automatic deletion of cancelled orders, catalog editor | Not started | Not started |
+
+Custom cut lengths for pipe already work in the cart and orders API.
 
 ## Setup
 
@@ -24,11 +46,32 @@ CS 2610 final project. Customers of Logan's Plumbing Supply build a parts order 
    DATABASE_URL=postgres://your_user:your_password@localhost:5432/your_db
    PORT=3000
    VITE_ORIGIN=http://localhost:5173
+   ADMIN_USERNAME=AdminUser
+   ADMIN_PASSWORD=123456
    ```
+   `ADMIN_USERNAME` and `ADMIN_PASSWORD` are only used by the optional admin test account (see "Test data" below).
 4. Create the tables:
    ```bash
    npm run migrate
    ```
+
+### Test data (optional)
+
+The migrations create empty catalog tables. To fill them with a sample catalog, run this after `npm run migrate`, putting the `DATABASE_URL` from your `.env` in place of the example URL:
+
+```bash
+psql "postgres://your_user:your_password@localhost:5432/your_db" -f server/test-data/catalog.sql
+```
+
+It's safe to run more than once: rows that already exist are skipped.
+
+**Admin account.** A new database has no admin, and only an admin can create employee and admin accounts. To create the first admin, run this after `npm run migrate`:
+
+```bash
+npm run create-first-admin
+```
+
+It reads `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` (`AdminUser` / `123456` in `.env.example`) and creates that account as an admin with a placeholder phone number, which can be changed after logging in. If the username already exists, it changes nothing. These are test credentials: use a real password on any database other than your own.
 
 ## Running the project
 
@@ -49,6 +92,81 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `npm run server-dev` | Starts Express with auto-restart on file changes |
 | `npm run client-dev` | Starts the Vite dev server for React |
 | `npm run migrate` | Applies any new SQL files in `server/migrations/` |
+| `npm run create-first-admin` | Optional: creates the admin account from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` (see "Test data") |
+
+> **Editing from Windows (WSL):** if the project lives in WSL and you edit files from Windows (for example VS Code opened through `\\wsl.localhost`), `npm run server-dev` may not notice the changes. Stop it (Ctrl+C) and start it again to load them.
+
+## API reference
+
+Every route returns JSON. Errors always look like `{ "error": "message" }`, with status 400 (bad input, including a body that isn't valid JSON), 401 (not logged in), 403 (wrong role), 404 (not found, or belongs to someone else), 409 (changed by someone else first), 413 (body over 100 KB) or 500 (server error). Login uses an HTTP-only `session_id` cookie, so the browser sends it automatically.
+
+"Staff" means employees and admins. Ids in URLs must be positive whole numbers.
+
+### Auth (`/api/auth`)
+| Method and route | Who | Body | Returns |
+|---|---|---|---|
+| `POST /api/auth/register` | Anyone | `{ username, password, phone, email? }` | `{ user }` and logs in. Always a `customer` with a `personal` account type. |
+| `POST /api/auth/login` | Anyone | `{ username, password }` | `{ user }`. Deactivated accounts get 403. |
+| `POST /api/auth/logout` | Anyone | — | `{ message }` |
+| `GET /api/auth/me` | Anyone | — | `{ user }`, or `{ user: null }` if not logged in |
+
+### Catalog (`/api/categories`, `/api/items`)
+| Method and route | Who | Body | Returns |
+|---|---|---|---|
+| `GET /api/categories` | Anyone | — | `{ categories: [{ id, name }] }` |
+| `GET /api/categories/:id/items` | Anyone | — | `{ category, items: [{ id, name }] }`, only items with something to order |
+| `GET /api/items/:id` | Anyone | — | `{ item: { id, name, category_id, category_name, variants: [{ id, label, allows_custom_length }] } }` |
+
+### Profile (`/api/profile`)
+The logged-in user's own account. These routes always act on the account in the session cookie, never on an id from the request.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/profile` | Logged in | — | `{ profile: { id, username, email, phone, role, account_type, language_id, language, created_at } }` |
+| `PATCH /api/profile` | Customers | any of `{ email, phone, language_id }` | Edits your own contact details and language; fields not sent stay as they are. `""` or `null` clears email; `null` language means "No preference". Sending `role` or `account_type` is refused (403), as are `username` and `password` (400). Employees and admins get 403: an admin edits staff accounts. Returns `{ profile }`. |
+| `POST /api/profile/password` | Logged in | `{ current_password, new_password }` | Changes your own password after checking the current one (wrong → 400). The new password isn't trimmed and is at most 72 bytes. Afterwards the account is logged out on every device, this one included, and must log in again. |
+
+### Languages (`/api/languages`)
+| Method and route | Who | Body | Returns |
+|---|---|---|---|
+| `GET /api/languages` | Anyone | — | `{ languages: [{ id, name }] }`, active languages only. "No preference" is no language (`language_id: null`). |
+
+### Cart (`/api/cart`)
+Each logged-in user (any role) has their own cart. Every route returns the whole cart: `{ items: [{ id, variant_id, item_id, item_name, variant_label, quantity, custom_length, available }] }`. `available` is `false` when an item was hidden after it was added. Lines that belong to someone else get 404.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/cart` | Logged in | — | Shows the cart |
+| `POST /api/cart` | Logged in | `{ variant_id, quantity, custom_length? }` | Adds a variant. The same variant at the same length raises that line's quantity. Quantity 1–9,999. Cut-to-length pipe needs `custom_length` in whole feet; other items refuse one. |
+| `PATCH /api/cart/:id` | Logged in | `{ quantity }` | Changes a line's quantity (1–9,999) |
+| `DELETE /api/cart/:id` | Logged in | — | Removes one line |
+| `DELETE /api/cart` | Logged in | — | Empties the cart |
+
+### Orders (`/api/orders`)
+Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/orders/pickup-window` | Logged in | — | `{ earliest, latest }`: the allowed pickup dates for an order placed now |
+| `POST /api/orders` | Logged in | `{ pickup_date, notes? }` | Places an order from the whole cart and empties it. Returns 201 `{ order }`. The pickup date is checked against the store's rules; notes are at most 500 characters. Refused if the cart is empty or has unavailable lines. |
+| `GET /api/orders?status=` | Logged in | — | `{ orders }`. Customers: their own, newest first. Staff: every order, soonest pickup first, with `customer_username`, `customer_phone` and `customer_language`. `status` is optional. |
+| `GET /api/orders/:id` | Owner or staff | — | `{ order }` with its `items`. Staff also get the customer's contact details and `cancelled_by_username`. |
+| `PATCH /api/orders/:id/status` | Staff | `{ status }` | Moves the order one step forward or back along `submitted → in_progress → ready → picked_up`. Picked-up and cancelled orders can't change. 409 if someone else changed it first. |
+| `POST /api/orders/:id/cancel` | Owner or staff | — | Cancels the order. Customers: only while `submitted` or `in_progress`. Staff: any status except `picked_up`. Records when and by whom. |
+
+### Admin accounts (`/api/admin/users`)
+Admins only: employees and customers get 403, guests 401. User objects are `{ id, username, email, phone, role, account_type, language_id, language, active, created_at, order_count }` and never include the password hash.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/admin/users?role=&active=&q=` | Admin | — | `{ users }`, sorted by username. Optional filters: `role`, `active` (`true`/`false`), and `q`, which searches username, email and phone digits. |
+| `GET /api/admin/users/:id` | Admin | — | `{ user }` |
+| `POST /api/admin/users` | Admin | `{ username, password, phone, role, email?, account_type?, language_id? }` | Creates an account with any role. Returns 201 `{ user }`. Same username, password and phone rules as registration. Customers need an `account_type`; employees and admins can't have one. `language_id` must be an active language or `null`. |
+| `PATCH /api/admin/users/:id` | Admin | Any of `{ email, phone, role, account_type, language_id }` | Changes only the fields sent; returns `{ user }`. Usernames never change; passwords and active status have their own routes. Admins can't change their own role. Changing to employee or admin clears the account type; changing to customer needs one. |
+| `POST /api/admin/users/:id/password` | Admin | `{ password }` | Sets a new password the admin chose (same rules as registration) and logs the account out on every device. Returns `{ message }`. |
+| `POST /api/admin/users/:id/deactivate` | Admin | `{ confirm: true }` | The account can't log in and is logged out everywhere; its orders and data stay. Refused without `confirm: true` (the second confirmation) and for your own account. Returns `{ user }`. |
+| `POST /api/admin/users/:id/reactivate` | Admin | — | Lets a deactivated account log in again. Returns `{ user }`. |
+| `DELETE /api/admin/users/:id` | Admin | `{ confirm: true }` | Deletes the account with all its orders, cart and sessions. Can't be undone. Refused without `confirm: true` and for your own account. Returns `{ message, deleted_orders }`. |
 
 ## Project files
 
@@ -59,7 +177,8 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `README.md` | This file: project overview, setup, how to run, file guide. |
 | `CLAUDE.md` | Instructions for Claude Code: course requirements, business rules, code conventions, workflow. |
 | `package.json` | The project's single package file: dependencies for client and server, plus the npm scripts. |
-| `.env.example` | Template for `.env`, which holds the database URL and ports. `.env` itself is never committed. |
+| `.env.example` | Template for `.env`, which holds the database URL, ports and the test admin login. `.env` itself is never committed. |
+| `.gitignore` | Files kept out of git: `node_modules/`, `.env`, the private docs, `.claude`, and build output. |
 
 ### Docs (`docs/`)
 | File | Contents |
@@ -71,16 +190,37 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | File | Contents |
 |---|---|
 | `server.js` | Creates the Express app, adds middleware, mounts the API routes, and serves the Handlebars page that loads React. |
-| `db/connection.js` | PostgreSQL connection pool. |
+| `db/connection.js` | PostgreSQL connection pool. `DATE` columns come back as plain `"YYYY-MM-DD"` strings so they never shift by a day. |
 | `migrate.js` | Migration runner. Applies each new `.sql` file in `migrations/` once, in order, and records it in a `schema_migrations` table. |
 | `migrations/001_languages_users_sessions.sql` | `languages` (seeded with English and Spanish), `users` (role: customer, employee or admin; required phone, optional email, account type, language), and `sessions`. |
 | `migrations/002_catalog.sql` | `size_codes` (seeded with the code → inch table), `categories`, `items`, and `item_variants`. |
 | `migrations/003_cart_orders.sql` | `cart_items`, `orders` (status, pickup date, cancellation), and `order_items`. |
 | `migrations/004_notifications.sql` | `notifications` for in-site notices. |
-| `migrations/005_case_insensitive_username_email.sql` | Makes usernames unique ignoring case (`Logan` and `logan` can't both exist), lets accounts share an email, and indexes emails for case-insensitive lookup. || `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
-| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in. |
-| `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). |
+| `migrations/005_case_insensitive_username_email.sql` | Makes usernames unique ignoring case (`Logan` and `logan` can't both exist), lets accounts share an email, and indexes emails for case-insensitive lookup. |
+| `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
+| `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
+| `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
+| `controllers/adminUsers.js` | `/api/admin/users` routes (admins only): account management. See "API reference". |
+| `controllers/profile.js` | `/api/profile` routes for the logged-in user's own account (guests get 401). See "API reference". |
+| `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
+| `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
+| `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
+| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
+| `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
+| `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
+| `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
+| `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read). |
+| `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |
+| `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
+| `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
+| `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
+| `utils/accountFields.js` | `checkEmail`, `checkPhone`, `checkLanguage`: account field checks shared by admin account management and profile editing. Each returns `{ value }` or `{ error }`. |
+| `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
+| `utils/numbers.js` | `parseWholeNumber`: checks that a request-body value (like a quantity or length) is a positive whole number. |
+| `utils/pickupDates.js` | The pickup-date rules (no Sundays; same day before noon, else the next pickup day; Sunday orders start Tuesday; at most 14 days out), in the server's local time: `earliestPickupDate`, `latestPickupDate`, `checkPickupDate`. |
+| `test-data/catalog.sql` | Optional test catalog (categories, items, variants). See "Test data" above. |
+| `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
 ### Client (`client/`)
