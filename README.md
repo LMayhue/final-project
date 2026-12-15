@@ -12,7 +12,7 @@ Progress against the core features in the proposal. This list is updated as feat
 |---|---|---|
 | Database schema (`server/migrations/`) | Done | — |
 | Login, logout, registration (registering creates a `personal` customer account) | Done | Done |
-| Catalog browsing | Done | Not started |
+| Catalog browsing (with adding to the cart) | Done | Done |
 | Cart saved in the database | Done | Not started |
 | Orders: submit with pickup-date rules, view, cancel | Done | Not started |
 | Staff order queue: filter, sort, change status | Done | Not started |
@@ -248,5 +248,6 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/login`, `/register` | `Login.jsx`, `Register.jsx` | Guests | Log in, or create a personal customer account. |
 | `/catalog` | `Catalog.jsx` | Everyone | The categories. |
 | `/catalog/:categoryId` | `CategoryItems.jsx` | Everyone | The items in one category. |
+| `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's sizes, and a form to add one to the cart: quantity, plus a length in whole feet for cut pipe. Guests get a link to log in. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |
 | `src/assets/` | Images (`logo.png`). |
