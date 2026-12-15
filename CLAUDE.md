@@ -107,6 +107,7 @@ These rules come from the original project's design doc and apply unchanged.
 - Errors come back as `{ error: "message" }` with the right status code (400 / 401 / 403 / 404 / 500).
 - Sessions use random IDs, expire, and live in HTTP-only cookies. Store passwords only as bcrypt hashes.
 - Use React function components and hooks, and load data with `fetch` to relative `/api/...` URLs.
+- To return somewhere after login, pass it as navigation state: `<Link to="/login" state={{ from: path }}>`. Login and Register only call `setUser`; their "already logged in" `<Navigate>` sends the user to `from`. Don't also call `navigate()` there: React Router v7 runs it as a low-priority transition, so the `<Navigate>` check renders first and wins.
 - **The site must work well on a phone**, for customers on job sites and employees in the warehouse.
 - Don't add npm dependencies without asking.
 

@@ -5,7 +5,6 @@ export const AuthContext = createContext();
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [redirectUrl, setRedirectUrl] = useState("/");
 
   // On mount, check if the user is already logged in
   useEffect(() => {
@@ -22,8 +21,6 @@ export function AuthProvider({ children }) {
     user,
     setUser,
     loading,
-    redirectUrl,
-    setRedirectUrl,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

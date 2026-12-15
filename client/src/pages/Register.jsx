@@ -1,20 +1,25 @@
 import { useState } from "react";
-import { useNavigate, Link, Navigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 
 function Register() {
-  const { user, setUser, redirectUrl, setRedirectUrl } = useAuth();
+  const { user, setUser } = useAuth();
   const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const navigate = useNavigate();
+  const location = useLocation();
 
-  // Already logged in: send them home. <Navigate> redirects safely during render.
+  // The page to go to after registering (passed as navigation state, like on
+  // the Login page), or home.
+  const from = location.state?.from || "/";
+
+  // Logged in (already, or just now in handleSubmit): go to that page.
+  // <Navigate> redirects safely during render.
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={from} replace />;
   }
 
   async function handleSubmit(e) {
@@ -37,8 +42,8 @@ function Register() {
         return;
       }
 
-      navigate(redirectUrl || "/", { replace: true });
-      setRedirectUrl("/");
+      // Setting the user re-renders this page, and the check above sends them
+      // on to `from` (see the same spot in Login.jsx).
       setUser(data.user);
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
@@ -105,7 +110,10 @@ function Register() {
         </button>
       </form>
       <p>
-        Already have an account? <Link to="/login">Login here</Link>
+        Already have an account?{" "}
+        <Link to="/login" state={{ from }}>
+          Login here
+        </Link>
       </p>
     </div>
   );
