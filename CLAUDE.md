@@ -46,7 +46,9 @@ client/src/
   main.jsx, App.jsx    entry point and client-side routes
   pages/               one component per route
   components/          shared UI
-  contexts/, hooks/    auth context, useAuth, useRequireUser
+  contexts/, hooks/    auth context, useAuth, useRequireUser, useApiData (load a GET route)
+  utils/api.js         api(path, { method, body }): every fetch goes through it; throws Error with the server's { error } message
+  index.css            all styles, plain CSS (no framework); phone rules under @media (max-width: 720px)
 ```
 
 The README has a guide to every file. Keep it current (see Workflow).
@@ -69,7 +71,7 @@ These rules come from the original project's design doc and apply unchanged.
 - Usernames are unique ignoring case (`Logan` and `logan` can't both exist) and are matched ignoring case at login; the typed capitalization is kept for display. Passwords are case-sensitive, accept any characters, are never trimmed, and are limited to 72 bytes (bcrypt's limit).
 - Every account needs a US 10-digit phone number. Email is optional, compared ignoring case, and may be shared by several accounts. Customers also have an account type (personal / business / city; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
 - Customers edit their own email, phone and language (`/api/profile`); employees' and admins' details are edited by an admin. Any logged-in user can change their own password: it requires the current password and logs the account out on every device, including the current one. Admins reset forgotten passwords; there is no "forgot password" flow.
-- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation**, enforced on the server too: the request must include `{ confirm: true }`, which React sends only after the second dialog.
+- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation**, enforced on the server too: the request must include `{ confirm: true }`. In React, clicking Deactivate or Delete opens one in-page confirmation dialog (HTML `<dialog>`), and only confirming in it sends the request.
 - **Admins can't deactivate, delete, or change the role of their own account.** This also guarantees there is always at least one admin.
 - **Usernames never change** after an account is created.
 - Admin password resets: the admin types the new password, and the account is logged out on every device. Deactivating also logs the account out everywhere.
@@ -106,8 +108,9 @@ These rules come from the original project's design doc and apply unchanged.
 - **Enforce permissions on the server** in every route (role and ownership checks). Hiding a button in React doesn't count.
 - Errors come back as `{ error: "message" }` with the right status code (400 / 401 / 403 / 404 / 500).
 - Sessions use random IDs, expire, and live in HTTP-only cookies. Store passwords only as bcrypt hashes.
-- Use React function components and hooks, and load data with `fetch` to relative `/api/...` URLs.
+- Use React function components and hooks, and load data from relative `/api/...` URLs through `client/src/utils/api.js` (or the `useApiData` hook for GETs).
 - To return somewhere after login, pass it as navigation state: `<Link to="/login" state={{ from: path }}>`. Login and Register only call `setUser`; their "already logged in" `<Navigate>` sends the user to `from`. Don't also call `navigate()` there: React Router v7 runs it as a low-priority transition, so the `<Navigate>` check renders first and wins.
+- Build the front end one page at a time, and pause for the user's review after each page.
 - **The site must work well on a phone**, for customers on job sites and employees in the warehouse.
 - Don't add npm dependencies without asking.
 

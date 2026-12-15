@@ -228,11 +228,23 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 |---|---|
 | `vite.config.js` | Vite configuration. |
 | `src/main.jsx` | React entry point; wraps the app in the router and auth provider. |
-| `src/App.jsx` | Root component; defines the client-side routes. |
-| `src/index.css` | Global styles. |
+| `src/App.jsx` | Root component; defines the client-side routes (see "Pages" below). |
+| `src/index.css` | All the styles, in one plain CSS file. `@media (max-width: 720px)` rules adjust the layout for phones. |
+| `src/utils/api.js` | `api(path, { method, body })`: calls the Express API, returns the JSON, and throws an `Error` with the server's `{ error }` message if the request fails. Every page uses it. |
 | `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
-| `src/hooks/useRequireUser.js` | Hook for pages that need login; redirects to the login page if no one is logged in. |
-| `src/components/Navbar.jsx` | Navigation bar shown on every page; highlights the link for the current page. |
-| `src/pages/` | Page components: `Home.jsx`, `Login.jsx`, `Register.jsx`. |
+| `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
+| `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading }`. |
+| `src/components/Navbar.jsx` | Navigation bar on every page. Shows links for the user's role and highlights the current page; on phones the links fold behind a Menu button. |
+| `src/pages/` | One component per route (see "Pages" below). |
+| `src/assets/` | Images (`logo.png`). |
+
+#### Pages
+Links to `/login` pass the page to return to as navigation state (`<Link to="/login" state={{ from: "/items/4" }}>`), so after logging in or registering you land back where you were.
+
+| Route | File | Who | Shows |
+|---|---|---|---|
+| `/` | `Home.jsx` | Everyone | Welcome page. |
+| `/login`, `/register` | `Login.jsx`, `Register.jsx` | Guests | Log in, or create a personal customer account. |
+| any other URL | `NotFound.jsx` | Everyone | "Page not found". |
 | `src/assets/` | Images (`logo.png`). |
