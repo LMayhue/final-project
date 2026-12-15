@@ -14,7 +14,7 @@ Progress against the core features in the proposal. This list is updated as feat
 | Login, logout, registration (registering creates a `personal` customer account) | Done | Done |
 | Catalog browsing (with adding to the cart) | Done | Done |
 | Cart saved in the database | Done | Done |
-| Orders: submit with pickup-date rules, view, cancel | Done | Submit done (checkout on the Cart page); view and cancel not started |
+| Orders: submit with pickup-date rules, view, cancel | Done | Submit (checkout on the Cart page), order detail and cancel done; My Orders list not started |
 | Staff order queue: filter, sort, change status | Done | Not started |
 | Admin account management | Done | Not started |
 | Contact page | — | Not started |
@@ -233,6 +233,8 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/index.css` | All the styles, in one plain CSS file. `@media (max-width: 720px)` rules adjust the layout for phones. |
 | `src/storeInfo.js` | The store's address, phone and hours, shared by the Home and Contact pages. **Placeholders**: replace them with the real details. |
 | `src/utils/api.js` | `api(path, { method, body })`: calls the Express API, returns the JSON, and throws an `Error` with the server's `{ error }` message if the request fails. Every page uses it. |
+| `src/utils/orderStatus.js` | Order status names and rules (one step forward or back for staff; who can cancel when), used to decide which buttons to show. The server enforces the same rules. |
+| `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM") and `isSunday`. |
 | `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
@@ -252,5 +254,6 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/catalog/:categoryId` | `CategoryItems.jsx` | Everyone | The items in one category. |
 | `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's sizes, and a form to add one to the cart: quantity, plus a length in whole feet for cut pipe. Guests get a link to log in. |
 | `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
+| `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |
 | `src/assets/` | Images (`logo.png`). |

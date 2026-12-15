@@ -8,6 +8,7 @@ import Catalog from "./pages/Catalog";
 import CategoryItems from "./pages/CategoryItems";
 import ItemDetail from "./pages/ItemDetail";
 import Cart from "./pages/Cart";
+import OrderDetail from "./pages/OrderDetail";
 import NotFound from "./pages/NotFound";
 
 function App() {
@@ -29,6 +30,7 @@ function App() {
           <Route path="/catalog/:categoryId" element={<CategoryItems />} />
           <Route path="/items/:itemId" element={<ItemDetail />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/orders/:orderId" element={<OrderDetail />} />
           {/* Any other URL. */}
           <Route path="*" element={<NotFound />} />
         </Routes>

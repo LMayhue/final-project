@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { useRequireUser } from "../hooks/useRequireUser";
 import { useApiData } from "../hooks/useApiData";
 import { api } from "../utils/api";
+import { formatDate, isSunday } from "../utils/dates";
 
 // The same limits the server enforces (controllers/cart.js, controllers/orders.js).
 const MAX_QUANTITY = 9999;
@@ -247,8 +248,7 @@ function CheckoutForm({ unavailableCount, onPlaceOrder }) {
     if (!pickupDate) {
       return setError("Please choose a pickup date.");
     }
-    // "T00:00" makes it local midnight, so getDay() is that date's weekday.
-    if (new Date(`${pickupDate}T00:00`).getDay() === 0) {
+    if (isSunday(pickupDate)) {
       return setError("The store is closed on Sundays. Please choose another day.");
     }
 
@@ -325,15 +325,6 @@ function CheckoutForm({ unavailableCount, onPlaceOrder }) {
       </button>
     </form>
   );
-}
-
-// "2026-12-16" -> "Wed, Dec 16" (in the browser's language).
-function formatDate(isoDate) {
-  return new Date(`${isoDate}T00:00`).toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
 }
 
 export default Cart;
