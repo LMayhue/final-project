@@ -150,16 +150,25 @@ Each logged-in user (any role) has their own cart. Every route returns the whole
 | `DELETE /api/cart` | Logged in | — | Empties the cart |
 
 ### Orders (`/api/orders`)
-Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time.
+The logged-in user's **own** orders. Every role (customer, employee, admin) uses these routes the same way; staff work on everyone's orders through `/api/staff/orders` below. Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time.
 
 | Method and route | Who | Body | Does |
 |---|---|---|---|
 | `GET /api/orders/pickup-window` | Logged in | — | `{ earliest, latest }`: the allowed pickup dates for an order placed now |
 | `POST /api/orders` | Logged in | `{ pickup_date, notes? }` | Places an order from the whole cart and empties it. Returns 201 `{ order }`. The pickup date is checked against the store's rules; notes are at most 500 characters. Refused if the cart is empty or has unavailable lines. |
-| `GET /api/orders?status=` | Logged in | — | `{ orders }`. Customers: their own, newest first. Staff: every order, soonest pickup first, with `customer_username`, `customer_phone` and `customer_language`. `status` is optional. |
-| `GET /api/orders/:id` | Owner or staff | — | `{ order }` with its `items`. Staff also get the customer's contact details and `cancelled_by_username`. |
-| `PATCH /api/orders/:id/status` | Staff | `{ status }` | Moves the order one step forward or back along `submitted → in_progress → ready → picked_up`. Picked-up and cancelled orders can't change. 409 if someone else changed it first. |
-| `POST /api/orders/:id/cancel` | Owner or staff | — | Cancels the order. Customers: only while `submitted` or `in_progress`. Staff: any status except `picked_up`. Records when and by whom. |
+| `GET /api/orders?status=` | Logged in | — | `{ orders }`: the user's own orders, newest first. `status` is optional. |
+| `GET /api/orders/:id` | Owner | — | `{ order }` with its `items`. Anyone else's order is a 404, the same as a missing one. |
+| `POST /api/orders/:id/cancel` | Owner | — | Cancels the order, only while `submitted` or `in_progress` (once it's `ready`, the customer calls the store). Records when and by whom. |
+
+### Staff orders (`/api/staff/orders`)
+Employees and admins only: customers get 403, guests 401.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/staff/orders?status=` | Staff | — | `{ orders }`: every order, soonest pickup first, with `customer_username`, `customer_phone` and `customer_language`. `status` is optional. |
+| `GET /api/staff/orders/:id` | Staff | — | `{ order }` with its `items`, the customer's contact details and `cancelled_by_username`. |
+| `PATCH /api/staff/orders/:id/status` | Staff | `{ status }` | Moves the order one step forward or back along `submitted → in_progress → ready → picked_up`. Picked-up and cancelled orders can't change. 409 if someone else changed it first. |
+| `POST /api/staff/orders/:id/cancel` | Staff | — | Cancels any order that isn't `picked_up`, including `ready` ones. Records when and by whom. |
 
 ### Admin accounts (`/api/admin/users`)
 Admins only: employees and customers get 403, guests 401. User objects are `{ id, username, email, phone, role, account_type, language_id, language, active, created_at, order_count }` and never include the password hash.
@@ -205,6 +214,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `migrations/003_cart_orders.sql` | `cart_items`, `orders` (status, pickup date, cancellation), and `order_items`. |
 | `migrations/004_notifications.sql` | `notifications` for in-site notices. |
 | `migrations/005_case_insensitive_username_email.sql` | Makes usernames unique ignoring case (`Logan` and `logan` can't both exist), lets accounts share an email, and indexes emails for case-insensitive lookup. |
+| `migrations/006_item_images.sql` | Adds `items.image_file`: an optional picture file name (see "Item pictures"). |
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
@@ -212,9 +222,9 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/profile.js` | `/api/profile` routes for the logged-in user's own account (guests get 401). See "API reference". |
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
-| `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
+| `controllers/orders.js` | `/api/orders` routes for the logged-in user's own orders (any role; guests get 401): pickup window, place an order, list and view their orders, cancel by the customer rules. Checks the pickup date and ownership. See "API reference". |
+| `controllers/staffOrders.js` | `/api/staff/orders` routes (employees and admins only): every order with customer details, change status one step at a time, cancel by the staff rules. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
-| `migrations/006_item_images.sql` | Adds `items.image_file`: an optional picture file name (see "Item pictures"). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
@@ -223,6 +233,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
 | `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
+| `utils/orderRules.js` | The cancel rules shared by both order controllers: `CUSTOMER_CANCELLABLE`, `STAFF_CANCELLABLE`, and `cancelProblem` (the error message, or `null` if the order can be cancelled). |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
 | `utils/accountFields.js` | `checkEmail`, `checkPhone`, `checkLanguage`: account field checks shared by admin account management and profile editing. Each returns `{ value }` or `{ error }`. |
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
@@ -250,6 +261,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/components/Navbar.jsx` | Navigation bar on every page. Shows links for the user's role and highlights the current page; on phones the links fold behind a Menu button. |
 | `src/pages/` | One component per route (see "Pages" below). |
 | `src/assets/` | Images (`logo.png`). |
+| `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
 
 #### Pages
 Links to `/login` pass the page to return to as navigation state (`<Link to="/login" state={{ from: "/items/4" }}>`), so after logging in or registering you land back where you were.
@@ -261,7 +273,6 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/catalog` | `Catalog.jsx` | Everyone | The categories. |
 | `/catalog/:categoryId` | `CategoryItems.jsx` | Everyone | The items in one category. |
 | `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's picture (or a "No picture yet" box), a size dropdown, and a form to add it to the cart: quantity, plus a length in whole feet for cut pipe. Guests get a link to log in. |
-| `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
 | `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |

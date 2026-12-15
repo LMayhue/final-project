@@ -16,18 +16,21 @@ function OrderDetail() {
   const [loadError, setLoadError] = useState("");
 
   const isStaff = user && (user.role === "employee" || user.role === "admin");
+  // Staff open any order through the staff routes; everyone else (and staff
+  // as shoppers, on other pages) uses /api/orders, which has only their own.
+  const ordersApi = isStaff ? "/api/staff/orders" : "/api/orders";
 
   // useCallback keeps the same function between renders, so the effect below
   // only re-runs when the order id changes. Actions call it to reload.
   const loadOrder = useCallback(async () => {
     try {
-      const data = await api(`/api/orders/${orderId}`);
+      const data = await api(`${ordersApi}/${orderId}`);
       setOrder(data.order);
       setLoadError("");
     } catch (err) {
       setLoadError(err.message);
     }
-  }, [orderId]);
+  }, [ordersApi, orderId]);
 
   useEffect(() => {
     if (user) loadOrder();
@@ -116,7 +119,12 @@ function OrderDetail() {
         </section>
       )}
 
-      <OrderActions order={order} isStaff={isStaff} onChanged={loadOrder} />
+      <OrderActions
+        order={order}
+        isStaff={isStaff}
+        ordersApi={ordersApi}
+        onChanged={loadOrder}
+      />
     </div>
   );
 }
@@ -158,7 +166,7 @@ function StatusSteps({ order }) {
 // The buttons under the order: status moves for staff, and cancel. The two
 // moves that can't be undone (Picked Up, and cancelling) ask once more first.
 // The server checks every rule again.
-function OrderActions({ order, isStaff, onChanged }) {
+function OrderActions({ order, isStaff, ordersApi, onChanged }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [confirmingPickup, setConfirmingPickup] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -185,11 +193,12 @@ function OrderActions({ order, isStaff, onChanged }) {
   }
 
   function moveTo(status) {
-    run(api(`/api/orders/${order.id}/status`, { method: "PATCH", body: { status } }));
+    // Only staff see these buttons, and only the staff route allows it.
+    run(api(`/api/staff/orders/${order.id}/status`, { method: "PATCH", body: { status } }));
   }
 
   function cancel() {
-    run(api(`/api/orders/${order.id}/cancel`, { method: "POST" }));
+    run(api(`${ordersApi}/${order.id}/cancel`, { method: "POST" }));
   }
 
   // A customer's order that's ready can only be cancelled by calling.

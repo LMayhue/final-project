@@ -38,10 +38,10 @@ server/
   migrate.js           migration runner (records applied files in schema_migrations)
   load-catalog.js      optional: runs test-data/catalog.sql in one transaction (`npm run load-test-data`)
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
-  controllers/         Express routers, one per resource, mounted under /api/...
+  controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/...)
   models/              all SQL lives here; controllers call model functions
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
-  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
+  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules), orderRules.js (cancel rules)
   test-data/           optional test data run by hand, not migrations: catalog.sql (loaded by server/load-catalog.js, `npm run load-test-data`), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
   views/index.handlebars  the only server-rendered page
 client/public/images/items/  item pictures, named by items.image_file
