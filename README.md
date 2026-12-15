@@ -246,5 +246,6 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 |---|---|---|---|
 | `/` | `Home.jsx` | Everyone | Welcome page. |
 | `/login`, `/register` | `Login.jsx`, `Register.jsx` | Guests | Log in, or create a personal customer account. |
+| `/catalog` | `Catalog.jsx` | Everyone | The categories. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |
 | `src/assets/` | Images (`logo.png`). |

@@ -225,4 +225,33 @@ h2 {
   text-align: center;
 }
 
+/* A list of links shown as tappable rows (catalog categories and items). */
+.link-list {
+  list-style: none;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.link-list li + li {
+  border-top: 1px solid #eee;
+}
+
+.link-list a {
+  display: block;
+  padding: 0.85rem 1rem;
+  color: #333;
+  text-decoration: none;
+}
+
+.link-list a::after {
+  content: "›";
+  float: right;
+  color: #999;
+}
+
+.link-list a:hover {
+  background-color: #f0f6fd;
+}
+
 
