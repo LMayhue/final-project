@@ -17,7 +17,7 @@ Progress against the core features in the proposal. This list is updated as feat
 | Orders: submit with pickup-date rules, view, cancel | Done | Submit (checkout on the Cart page), order detail and cancel, and the My Orders list are done |
 | Staff order queue: filter, sort, change status | Done | Not started |
 | Admin account management | Done | Not started |
-| Contact page | — | Not started |
+| Contact page | — | Done (placeholder details) |
 
 Stretch features:
 
@@ -250,7 +250,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/main.jsx` | React entry point; wraps the app in the router and auth provider. |
 | `src/App.jsx` | Root component; defines the client-side routes (see "Pages" below). |
 | `src/index.css` | All the styles, in one plain CSS file. `@media (max-width: 720px)` rules adjust the layout for phones. |
-| `src/storeInfo.js` | The store's address, phone and hours, shared by the Home and Contact pages. **Placeholders**: replace them with the real details. |
+| `src/utils/storeInfo.js` | The store's name, address, phone, email, hours and the Contact page text, shared by the Home, Contact and order pages. **Placeholders**: replace them with the real details (the parts marked FILLER are sample text). |
 | `src/utils/api.js` | `api(path, { method, body })`: calls the Express API, returns the JSON, and throws an `Error` with the server's `{ error }` message if the request fails. Every page uses it. |
 | `src/utils/orderStatus.js` | Order status names and rules (one step forward or back for staff; who can cancel when), used to decide which buttons to show. The server enforces the same rules. |
 | `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM") and `isSunday`. |
@@ -260,6 +260,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading }`. |
 | `src/components/Navbar.jsx` | Navigation bar on every page. Shows links for the user's role and highlights the current page; on phones the links fold behind a Menu button. |
 | `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed. Used by My Orders. |
+| `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
 | `src/pages/` | One component per route (see "Pages" below). |
 | `src/assets/` | Images (`logo.png`). |
 | `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
@@ -277,4 +278,5 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
 | `/orders` | `MyOrders.jsx` | Logged in (any role) | The user's own orders as cards: "Active orders" (Submitted, In Progress, Ready; soonest pickup first; Ready shows "Ready for pickup") then "Past orders" (Picked Up, Cancelled; newest first). Each card opens the order. With no orders, a link to the catalog. |
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
+| `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |

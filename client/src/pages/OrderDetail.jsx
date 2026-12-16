@@ -4,7 +4,7 @@ import { useRequireUser } from "../hooks/useRequireUser";
 import { api } from "../utils/api";
 import { formatDate, formatDateTime } from "../utils/dates";
 import { STATUS_FLOW, STATUS_LABELS, statusMoves, canCancel } from "../utils/orderStatus";
-import { STORE } from "../storeInfo";
+import { STORE } from "../utils/storeInfo";
 
 // /orders/:orderId: one order. Customers see only their own (the server
 // answers 404 for anyone else's). Employees and admins see any order, with the

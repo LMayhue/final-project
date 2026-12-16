@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useAuth } from "../hooks/useAuth";
-import { STORE } from "../storeInfo";
+import { STORE } from "../utils/storeInfo";
+import StoreHours from "../components/StoreHours";
 import logo from "../assets/logo.png";
 
 // Home is public: anyone can see it, logged in or not.
@@ -54,16 +55,7 @@ function Home() {
             <br />
             <a href={STORE.phoneHref}>{STORE.phone}</a>
           </address>
-          <table className="store-hours">
-            <tbody>
-              {STORE.hours.map((row) => (
-                <tr key={row.days}>
-                  <th scope="row">{row.days}</th>
-                  <td>{row.time}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <StoreHours />
         </div>
         <p>
           <Link to="/contact">More contact details</Link>

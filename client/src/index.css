@@ -309,6 +309,52 @@ a.btn {
   padding-right: 1rem;
 }
 
+/* Keep "Monday – Friday" and "7:00 AM – 6:00 PM" each on one line. */
+.store-hours th,
+.store-hours td {
+  white-space: nowrap;
+}
+
+/* Contact page: "Call or email" and "Hours" side by side (one column on
+   phones), "Visit the store" full width below, then "How we can help".
+   The boxes reuse the Home page's section style. */
+.contact-about {
+  margin-bottom: 1.25rem;
+  max-width: 40rem;
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0 1rem;
+}
+
+/* 1 / -1: from the first column line to the last, i.e. the whole row. */
+.contact-visit {
+  grid-column: 1 / -1;
+}
+
+.contact-phone {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.contact-grid p + p {
+  margin-top: 0.4rem;
+}
+
+.contact-note {
+  margin-top: 0.6rem;
+}
+
+.contact-topics div + div {
+  margin-top: 0.75rem;
+}
+
+.contact-topics dt {
+  font-weight: 600;
+}
+
 /* Messages */
 .error-message {
   color: #d9534f;
