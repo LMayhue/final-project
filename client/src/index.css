@@ -566,6 +566,78 @@ h2 {
   }
 }
 
+/* My Orders: sections of order cards */
+.order-list-section {
+  margin-bottom: 1.5rem;
+}
+
+.order-list-section h3 {
+  margin-bottom: 0.5rem;
+}
+
+.order-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* The whole card is the link, so it's easy to tap on a phone. */
+.order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  color: #333;
+  text-decoration: none;
+}
+
+.order-card:hover {
+  border-color: #4a90d9;
+  background-color: #f0f6fd;
+}
+
+.order-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Status label; the colors follow the order page's progress steps. */
+.status-badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background-color: #e9ecef;
+  color: #555;
+}
+
+.status-badge-in_progress {
+  background-color: #dbe9f8;
+  color: #285f9c;
+}
+
+.status-badge-ready {
+  background-color: #4a90d9;
+  color: #fff;
+}
+
+.status-badge-picked_up {
+  background-color: #dcefdd;
+  color: #2d6a33;
+}
+
+.status-badge-cancelled {
+  background-color: #f8dcdb;
+  color: #a12622;
+}
+
 /* Order detail */
 /* Submitted → In Progress → Ready → Picked Up. Steps already passed are
    green, the current one blue; on phones they stack. */
