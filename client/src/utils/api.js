@@ -11,7 +11,8 @@
 // A 401 means the server no longer sees a login: the session expired, or an
 // admin reset the password or deactivated the account. api() then sends the
 // SESSION_ENDED event, and AuthContext forgets the user, so the navbar
-// updates and pages that need a login go to the login page.
+// updates and pages that need a login go to the login page. (On the login
+// form a 401 means a wrong password; nobody is logged in then anyway.)
 export const SESSION_ENDED = "session-ended";
 
 export async function api(path, { method = "GET", body } = {}) {

@@ -5,7 +5,8 @@ import { useApiData } from "../hooks/useApiData";
 import { api } from "../utils/api";
 import { formatDate, isSunday } from "../utils/dates";
 
-// The same limits the server enforces (controllers/cart.js, controllers/orders.js).
+// The same limits the server enforces: MAX_QUANTITY in server/controllers/cart.js
+// and MAX_NOTES_LENGTH in server/controllers/orders.js.
 const MAX_QUANTITY = 9999;
 const MAX_NOTES = 500;
 

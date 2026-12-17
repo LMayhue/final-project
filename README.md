@@ -281,3 +281,17 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |
+
+## Changes from the proposal
+
+`PROPOSAL.md` is kept exactly as it was approved. These are the places where the finished project differs from it, and why.
+
+- **Name.** The proposal calls the store "Durk's Plumbing Supply" and the site "Durk's Online Ordering". The project now uses "Logan's Plumbing Supply" and "Logan's Plumbing Order Service".
+- **Self-registration.** The proposal says there is no self sign-up. The app has a Register page (`/register`, `POST /api/auth/register`), but an account made there is always a `personal` customer account. Business and city accounts still need the store to verify them, and then an admin changes the account type. Only admins can create employee and admin accounts.
+- **Staff order routes.** The proposal has one set of order routes, with `GET /api/orders` returning all orders for staff and `PATCH /api/orders/:id/status`. Instead:
+  - `/api/orders` is always the logged-in user's own orders, for every role, since staff can place orders too.
+  - Staff work on everyone's orders at `/api/staff/orders` (list, view, `PATCH /api/staff/orders/:id/status`, cancel).
+
+  Each router checks one set of permissions and cancel rules, so customer and staff rules can't get mixed up.
+- **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), and `GET /api/languages` (the language menu for account forms).
+- **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006). This wasn't in the proposal.

@@ -1,6 +1,8 @@
 // Order statuses and the rules for moving between them, shared by the order
-// pages. These mirror server/controllers/orders.js, which enforces them: the
-// client only uses them to decide which buttons to show.
+// pages. These mirror the server's rules, which are what actually count:
+// STATUS_FLOW and the one-step moves in server/controllers/staffOrders.js,
+// and the cancel rules in server/utils/orderRules.js. The client only uses
+// them to decide which buttons to show.
 
 // The normal path of an order, in order.
 export const STATUS_FLOW = ["submitted", "in_progress", "ready", "picked_up"];

@@ -1,4 +1,7 @@
-/* Base styles - feel free to modify and extend */
+/* All of the app's styles, in plain CSS. Phone layouts are in the
+   @media (max-width: 720px) blocks next to the rules they change. */
+
+/* Base styles */
 
 * {
   margin: 0;

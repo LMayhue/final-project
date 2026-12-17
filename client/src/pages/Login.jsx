@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../hooks/useAuth";
+import { api } from "../utils/api";
 
 function Login() {
   const { user, setUser } = useAuth();
@@ -27,26 +28,19 @@ function Login() {
     setSubmitting(true);
 
     try {
-      const res = await fetch("/api/auth/login", {
+      const data = await api("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: { username, password },
       });
-
-      // If the server didn't send JSON (e.g. it crashed), fall back to an empty object.
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setError(data.error || "Something went wrong. Please try again.");
-        return;
-      }
 
       // Setting the user re-renders this page, and the check above sends them
       // on to `from`. (Calling navigate() here as well would race with that
       // check, and the check would win, always going home.)
       setUser(data.user);
-    } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
+    } catch (err) {
+      // The server's message ("Invalid username or password."), or api()'s
+      // message if the server couldn't be reached.
+      setError(err.message);
     } finally {
       setSubmitting(false);
     }

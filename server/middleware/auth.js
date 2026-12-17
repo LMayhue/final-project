@@ -1,7 +1,8 @@
 import { findSessionUser } from "../models/users.js";
 
 // Middleware that loads the current user from the session cookie.
-// If the session is valid, req.user is set to { id, username, email, phone, role }.
+// If the session is valid, req.user is set to
+// { id, username, email, phone, role, account_type }.
 // If the session is missing, expired, or the account is deactivated,
 // req.user is left undefined and the stale cookie is cleared.
 // This middleware runs on every request so routes can check req.user.

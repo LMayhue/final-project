@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect } from "react";
-import { SESSION_ENDED } from "../utils/api";
+import { api, SESSION_ENDED } from "../utils/api";
 
 export const AuthContext = createContext();
 
@@ -7,15 +7,14 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // On mount, check if the user is already logged in
+  // When the app first loads, ask the server who is logged in (from the
+  // session cookie). user stays null for a guest, or if the request fails.
+  // Until the answer arrives, loading is true and App shows "Loading...".
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((res) => res.json())
-      .then((data) => {
-        setUser(data.user);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    api("/api/auth/me")
+      .then((data) => setUser(data.user))
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   // When any API call gets a 401 (see utils/api.js), the login has ended on

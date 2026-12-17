@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../hooks/useAuth";
+import { api } from "../utils/api";
 
 function Register() {
   const { user, setUser } = useAuth();
@@ -28,25 +29,18 @@ function Register() {
     setSubmitting(true);
 
     try {
-      const res = await fetch("/api/auth/register", {
+      const data = await api("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, phone, email, password }),
+        body: { username, phone, email, password },
       });
-
-      // If the server didn't send JSON (e.g. it crashed), fall back to an empty object.
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setError(data.error || "Something went wrong. Please try again.");
-        return;
-      }
 
       // Setting the user re-renders this page, and the check above sends them
       // on to `from` (see the same spot in Login.jsx).
       setUser(data.user);
-    } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
+    } catch (err) {
+      // The server's message (e.g. "Username is already taken."), or api()'s
+      // message if the server couldn't be reached.
+      setError(err.message);
     } finally {
       setSubmitting(false);
     }
