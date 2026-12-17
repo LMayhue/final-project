@@ -105,7 +105,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 
 ## API reference
 
-Every route returns JSON. Errors always look like `{ "error": "message" }`, with status 400 (bad input, including a body that isn't valid JSON), 401 (not logged in), 403 (wrong role), 404 (not found, or belongs to someone else), 409 (changed by someone else first), 413 (body over 100 KB) or 500 (server error). Login uses an HTTP-only `session_id` cookie, so the browser sends it automatically.
+Every route returns JSON. Errors always look like `{ "error": "message" }`, with status 400 (bad input, including a body that isn't valid JSON), 401 (not logged in), 403 (wrong role), 404 (not found, or belongs to someone else), 409 (changed by someone else first), 413 (body over 100 KB) or 500 (server error). Login uses an HTTP-only `session_id` cookie, so the browser sends it automatically. A login lasts 24 hours.
 
 "Staff" means employees and admins. Ids in URLs must be positive whole numbers.
 
@@ -215,6 +215,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `migrations/004_notifications.sql` | `notifications` for in-site notices. |
 | `migrations/005_case_insensitive_username_email.sql` | Makes usernames unique ignoring case (`Logan` and `logan` can't both exist), lets accounts share an email, and indexes emails for case-insensitive lookup. |
 | `migrations/006_item_images.sql` | Adds `items.image_file`: an optional picture file name (see "Item pictures"). |
+| `migrations/007_sessions_24_hours.sql` | Logins last 24 hours instead of 7 days: changes the `sessions.expires_at` default and shortens sessions that already exist. |
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |

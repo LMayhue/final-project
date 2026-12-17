@@ -18,13 +18,14 @@ function isTextOrMissing(value) {
   return value === undefined || value === null || typeof value === "string";
 }
 
-// Session cookie settings. maxAge matches sessions.expires_at (7 days).
+// Session cookie settings. maxAge matches the default for sessions.expires_at
+// (24 hours, set in migration 007), so the cookie and the session end together.
 // httpOnly: JavaScript in the page can't read the cookie.
 // sameSite "lax": the cookie isn't sent on requests other sites start (basic CSRF protection).
 const SESSION_COOKIE_OPTIONS = {
   httpOnly: true,
   sameSite: "lax",
-  maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+  maxAge: 1000 * 60 * 60 * 24, // 24 hours, in milliseconds
 };
 
 // Only these fields are ever sent to the browser.
