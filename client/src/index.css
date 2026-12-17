@@ -1012,3 +1012,38 @@ h2 {
     padding: 0.75rem;
   }
 }
+
+/* Order Queue (staff) */
+/* Heading on the left, Refresh on the right. */
+.queue-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.queue-heading h2 {
+  margin-bottom: 0;
+}
+
+.queue-filter {
+  max-width: 22rem;
+}
+
+/* The customer's name and phone on a queue card. */
+.order-card-customer {
+  font-weight: 600;
+}
+
+/* Orders that should already have been picked up stand out. */
+.queue-day-overdue h3 {
+  color: #a12622;
+}
+
+@media (max-width: 720px) {
+  .queue-filter {
+    max-width: none;
+  }
+}

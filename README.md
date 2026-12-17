@@ -15,7 +15,7 @@ Progress against the core features in the proposal. This list is updated as feat
 | Catalog browsing (with adding to the cart) | Done | Done |
 | Cart saved in the database | Done | Done |
 | Orders: submit with pickup-date rules, view, cancel | Done | Submit (checkout on the Cart page), order detail and cancel, and the My Orders list are done |
-| Staff order queue: filter, sort, change status | Done | Not started |
+| Staff order queue: filter, sort, change status | Done | Done (status changes on the order page) |
 | Admin account management | Done | Done |
 | Contact page | — | Done (placeholder details) |
 
@@ -256,13 +256,14 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/utils/orderStatus.js` | Order status names and rules (one step forward or back for staff; who can cancel when), used to decide which buttons to show. The server enforces the same rules. |
 | `src/utils/accounts.js` | Role and account type names (`ROLES`, `ACCOUNT_TYPES` and their labels), and helpers for the admin account forms: `accountToForm`, `formToRequest`, `BLANK_ACCOUNT_FORM`, `passwordProblem` (empty, or the two boxes don't match). |
 | `src/utils/phone.js` | `formatPhone` ("5551110001" → "(555) 111-0001") and `phoneHref` (a `tel:` link). |
-| `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM") and `isSunday`. |
+| `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM"), `localDateString` (today, or a day counted from today, as "YYYY-MM-DD" in the browser's time zone) and `isSunday`. |
 | `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. Clears it when `api()` reports a 401, so an expired or ended session shows as logged out and pages that need a login go to the login page. |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
-| `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading }`. |
+| `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading, reload }`. `reload()` loads it again (the Order Queue's Refresh button). |
 | `src/components/Navbar.jsx` | Navigation bar on every page. Shows links for the user's role and highlights the current page; on phones the links fold behind a Menu button. |
-| `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed. Used by My Orders. |
+| `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed. Used by My Orders and the Order Queue, which also shows the customer's username, phone and language (`showCustomer`). |
+| `src/components/StaffOnly.jsx` | Wraps the staff pages: guests go to the login page, customers see "Only store staff can see the order queue.", and only employees and admins get the page (the server checks too). |
 | `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
 | `src/components/AdminOnly.jsx` | Wraps the admin pages: guests go to the login page, other roles see "Only admins can manage accounts.", and only admins get the page (the server checks too). |
 | `src/components/AccountCard.jsx` | One account as a tappable card in the admin list: username, role and account type, a Deactivated badge, phone, email and order count. |
@@ -287,6 +288,7 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/orders` | `MyOrders.jsx` | Logged in (any role) | The user's own orders as cards: "Active orders" (Submitted, In Progress, Ready; soonest pickup first; Ready shows "Ready for pickup") then "Past orders" (Picked Up, Cancelled; newest first). Each card opens the order. With no orders, a link to the catalog. |
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
+| `/queue` | `OrderQueue.jsx` | Employees and admins | Every order as cards with the customer's username, phone and language, grouped by pickup day: "Overdue" (unfinished orders whose pickup day has passed) first, then "Today", "Tomorrow" and later days, each with a count. Opens on orders still to do (Submitted, In Progress, Ready); the Status menu shows one status, Picked Up or Cancelled (most recent day first), or all orders, and is kept in the URL (`?view=`). Refresh reloads the list. Tapping a card opens the order page, where the status is changed. |
 | `/admin/accounts` | `AdminAccounts.jsx` | Admins | Every account as cards, sorted by username: search (username, email or phone), Role and Status (active / deactivated) filters, all kept in the URL so Back returns to the same list. "New account" button. |
 | `/admin/accounts/new` | `AdminAccountNew.jsx` | Admins | Create an account with any role: username (can't be changed later), password typed twice, phone, email, role, account type for customers, language. Opens the new account's page. |
 | `/admin/accounts/:userId` | `AdminAccountDetail.jsx` | Admins | One account: when it was created, order count, whether it can log in. **Details** (phone, email, role, account type, language; Save changes). **Reset password** (typed twice; logs the account out everywhere). **Account access**: Deactivate or Reactivate, and Delete; Deactivate and Delete ask once more in a dialog. On your own account the role can't be changed and Deactivate and Delete aren't offered; resetting your own password logs you out. |

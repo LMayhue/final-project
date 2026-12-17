@@ -21,6 +21,17 @@ export function formatDateTime(timestamp) {
   });
 }
 
+// Today's date as "YYYY-MM-DD" in this browser's time zone, or another day
+// counted from today: localDateString(1) is tomorrow. (toISOString would give
+// the UTC date, which in the evening is already tomorrow in US time zones.)
+export function localDateString(daysFromToday = 0) {
+  const now = new Date();
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysFromToday);
+  const month = String(day.getMonth() + 1).padStart(2, "0");
+  const date = String(day.getDate()).padStart(2, "0");
+  return `${day.getFullYear()}-${month}-${date}`;
+}
+
 // True if a date-only value is a Sunday (the store is closed on Sundays).
 export function isSunday(isoDate) {
   return new Date(`${isoDate}T00:00`).getDay() === 0;

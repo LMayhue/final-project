@@ -48,7 +48,7 @@ client/public/images/items/  item pictures, named by items.image_file
 client/src/
   main.jsx, App.jsx    entry point and client-side routes
   pages/               one component per route
-  components/          shared UI (AdminOnly wraps admin pages; ConfirmDialog is the one <dialog> confirmation for deactivate/delete)
+  components/          shared UI (AdminOnly / StaffOnly wrap admin and staff pages; ConfirmDialog is the one <dialog> confirmation for deactivate/delete)
   contexts/, hooks/    auth context, useAuth, useRequireUser, useApiData (load a GET route)
   utils/api.js         api(path, { method, body }): every fetch goes through it; throws Error with the server's { error } message
   utils/storeInfo.js   the store's details and Contact page text (placeholders), shared by Home, Contact and order pages
