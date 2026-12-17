@@ -80,10 +80,19 @@ export function checkPickupDate(value, now = new Date()) {
   const earliest = earliestPickupDate(now);
   const latest = latestPickupDate(now);
   if (value < earliest) {
-    return `The earliest pickup date is ${earliest}.`;
+    return `The earliest pickup date is ${readableDate(earliest)}.`;
   }
   if (value > latest) {
-    return `The latest pickup date is ${latest}.`;
+    return `The latest pickup date is ${readableDate(latest)}.`;
   }
   return null;
+}
+
+// "2026-12-16" -> "Wednesday, December 16", for messages people read.
+function readableDate(value) {
+  return parseDateString(value).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
 }
