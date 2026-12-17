@@ -18,8 +18,8 @@ import logoMark from "../assets/logo-mark.svg";
 //
 // On narrow (phone) screens the links fold behind a "Menu" button; index.css
 // hides them unless the menu is open. The cart icon stays in the top bar next
-// to the Menu button, and the name's menu items become plain rows in the
-// opened menu. On wider screens everything is in one row.
+// to the Menu button, and the name becomes a row in the opened menu that
+// shows its items under it. On wider screens everything is in one row.
 // NavLink adds the "active" class to the link for the page you're on.
 function Navbar() {
   const { user, setUser } = useAuth();
@@ -139,8 +139,8 @@ function CartLink({ className, onClick }) {
 
 // "Hi, AdminUser ▾": clicking the name opens a small menu with Settings,
 // My Orders and Log out. It closes when you pick something, click anywhere
-// else, or press Esc. On phone screens index.css always shows the items, as
-// rows inside the opened navbar menu, and hides the name button.
+// else, or press Esc. On narrow screens the name is a row in the opened
+// navbar menu, and clicking it shows or hides the items as rows under it.
 function UserMenu({ username, onLogout }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
@@ -182,12 +182,10 @@ function UserMenu({ username, onLogout }) {
         aria-controls="user-menu-items"
         onClick={() => setOpen(!open)}
       >
-        Hi, {username} <span aria-hidden="true">▾</span>
+        Hi, {username} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
 
       <div id="user-menu-items" className={open ? "user-menu-items open" : "user-menu-items"}>
-        {/* Phone screens only: the name above the rows. */}
-        <span className="user-menu-name">Hi, {username}</span>
         <NavLink to="/profile" onClick={close}>
           Settings
         </NavLink>

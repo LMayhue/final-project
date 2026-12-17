@@ -286,11 +286,6 @@ a {
   background-color: var(--danger-tint);
 }
 
-/* The name label above the rows, only on phones. */
-.user-menu-name {
-  display: none;
-}
-
 /* Between 801 and 1000px the navbar's spacing tightens, so the store name,
    links, cart and "Hi, name" still fit on one line. */
 @media (max-width: 1000px) {
@@ -364,7 +359,8 @@ a {
     display: none;
   }
 
-  /* The name menu becomes plain rows: no button, no floating card. */
+  /* The name is a full-width row like the links; clicking it shows its
+     items as indented rows under it instead of a floating card. */
   .navbar-account {
     flex-direction: column;
     align-items: stretch;
@@ -373,25 +369,28 @@ a {
   }
 
   .user-menu-toggle {
-    display: none;
+    display: block;
+    width: 100%;
+    max-width: none;
+    padding: 0.75rem 0.25rem;
+    border-top: 1px solid var(--nav-divider);
+    border-radius: 0;
+    text-align: left;
   }
 
-  .user-menu-items,
+  .user-menu-toggle:hover,
+  .user-menu-toggle[aria-expanded="true"] {
+    background: none;
+    color: var(--accent-on-dark);
+  }
+
   .user-menu-items.open {
-    display: flex;
     position: static;
     min-width: 0;
-    padding: 0;
+    padding: 0 0 0 1rem;
     background: none;
     border: none;
     box-shadow: none;
-  }
-
-  .user-menu-name {
-    display: block;
-    padding: 0.75rem 0.25rem;
-    border-top: 1px solid var(--nav-divider);
-    color: var(--nav-muted);
   }
 
   .navbar-links.open .user-menu-items a {
