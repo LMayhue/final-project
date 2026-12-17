@@ -1,18 +1,33 @@
-import { useState } from "react";
-import { useNavigate, Link, Navigate } from "react-router";
+import { useState, useEffect } from "react";
+import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../hooks/useAuth";
+import { api } from "../utils/api";
 
 function Login() {
-  const { user, setUser, redirectUrl, setRedirectUrl } = useAuth();
+  const { user, setUser, loginMessage, setLoginMessage } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const navigate = useNavigate();
+  const location = useLocation();
 
-  // Already logged in: send them home. <Navigate> redirects safely during render.
+  // A one-time message left by another page, e.g. "Your password was
+  // changed..." (see AuthContext). This page keeps its own copy and clears
+  // the shared one, so it doesn't show again the next time /login opens.
+  const [notice] = useState(loginMessage);
+  useEffect(() => {
+    if (loginMessage) setLoginMessage("");
+  }, [loginMessage, setLoginMessage]);
+
+  // The page to go back to after logging in. Links to /login pass it as
+  // navigation state, e.g. <Link to="/login" state={{ from: "/items/4" }}>,
+  // and so does useRequireUser. Without it, go home.
+  const from = location.state?.from || "/";
+
+  // Logged in (already, or just now in handleSubmit): go to that page.
+  // <Navigate> redirects safely during render.
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={from} replace />;
   }
 
   async function handleSubmit(e) {
@@ -21,26 +36,19 @@ function Login() {
     setSubmitting(true);
 
     try {
-      const res = await fetch("/api/auth/login", {
+      const data = await api("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: { username, password },
       });
 
-      // If the server didn't send JSON (e.g. it crashed), fall back to an empty object.
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setError(data.error || "Something went wrong. Please try again.");
-        return;
-      }
-
-      // Go to the page they were trying to reach (set by useRequireUser), or home.
-      navigate(redirectUrl || "/", { replace: true });
-      setRedirectUrl("/");
+      // Setting the user re-renders this page, and the check above sends them
+      // on to `from`. (Calling navigate() here as well would race with that
+      // check, and the check would win, always going home.)
       setUser(data.user);
-    } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
+    } catch (err) {
+      // The server's message ("Invalid username or password."), or api()'s
+      // message if the server couldn't be reached.
+      setError(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -49,6 +57,7 @@ function Login() {
   return (
     <div className="form-page">
       <h2>Login</h2>
+      {notice && !error && <p className="success-message">{notice}</p>}
       {error && <p className="error-message">{error}</p>}
       <form onSubmit={handleSubmit}>
         <div className="form-group">
@@ -78,7 +87,11 @@ function Login() {
         </button>
       </form>
       <p>
-        Don't have an account? <Link to="/register">Register here</Link>
+        {/* Pass `from` along, so registering also goes back to that page. */}
+        Don't have an account?{" "}
+        <Link to="/register" state={{ from }}>
+          Register here
+        </Link>
       </p>
     </div>
   );

@@ -54,8 +54,8 @@ export async function verifyPassword(password, passwordHash) {
   return bcrypt.compare(password, passwordHash);
 }
 
-// Creates a login session with a random ID. expires_at defaults to 7 days
-// from now in the database (see migration 001).
+// Creates a login session with a random ID. expires_at defaults to 24 hours
+// from now in the database (see migration 007).
 // It also deletes every session that has already expired (anyone's): they
 // can never be used again, and without this the table only ever grows.
 // Logging in is a good moment for this cleanup, since it happens often but

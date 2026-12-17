@@ -31,7 +31,7 @@ async function main() {
     return;
   }
   if (isPasswordTooLong(password)) {
-    console.error("ADMIN_PASSWORD is too long (72 characters at most).");
+    console.error("ADMIN_PASSWORD is too long.");
     process.exitCode = 1;
     return;
   }

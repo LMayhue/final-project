@@ -7,6 +7,7 @@ node_modules/
 #Individual doc files
 docs/instructions.md
 docs/signature.md
+docs/claude-notes
 
 #AI Agent helper files
 .claude

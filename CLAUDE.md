@@ -17,6 +17,7 @@ npm install
 npm run migrate      # apply new .sql files in server/migrations/
 npm run server-dev   # Express on :3000, auto-restarts
 npm run client-dev   # Vite on :5173
+npm run load-test-data       # optional test data: runs server/test-data/catalog.sql (one transaction)
 npm run create-first-admin   # optional test data: admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env
 ```
 
@@ -35,18 +36,23 @@ server/
   server.js            Express app, middleware, API route mounting, serves the SPA shell
   db/connection.js     pg pool
   migrate.js           migration runner (records applied files in schema_migrations)
+  load-catalog.js      optional: runs test-data/catalog.sql in one transaction (`npm run load-test-data`)
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
-  controllers/         Express routers, one per resource, mounted under /api/...
+  controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/...)
   models/              all SQL lives here; controllers call model functions
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
-  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules)
-  test-data/           optional test data run by hand, not migrations: catalog.sql (psql), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
+  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules), orderRules.js (cancel rules)
+  test-data/           optional test data run by hand, not migrations: catalog.sql (loaded by server/load-catalog.js, `npm run load-test-data`), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
   views/index.handlebars  the only server-rendered page
+client/public/images/items/  item pictures, named by items.image_file
 client/src/
   main.jsx, App.jsx    entry point and client-side routes
   pages/               one component per route
-  components/          shared UI
-  contexts/, hooks/    auth context, useAuth, useRequireUser
+  components/          shared UI (AdminOnly / StaffOnly wrap admin and staff pages; ConfirmDialog is the one <dialog> confirmation for deactivate/delete)
+  contexts/, hooks/    auth context, useAuth, useRequireUser, useApiData (load a GET route)
+  utils/api.js         api(path, { method, body }): every fetch goes through it; throws Error with the server's { error } message
+  utils/storeInfo.js   the store's details and Contact page text (placeholders), shared by Home, Contact and order pages
+  index.css            all styles, plain CSS (no framework); phone rules under @media (max-width: 720px)
 ```
 
 The README has a guide to every file. Keep it current (see Workflow).
@@ -55,7 +61,7 @@ The README has a guide to every file. Keep it current (see Workflow).
 
 - **SPA only.** Use client-side routing with no full-page reloads. The server must not render pages beyond the initial HTML shell.
 - **The API returns JSON** and is backed by PostgreSQL. The database must stay central to the app, not a trivial add-on.
-- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test data explained in the README (`.sql` files and `create-admin.js`).
+- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test data explained in the README (`npm run load-test-data` and `npm run create-first-admin`).
 - **`PROPOSAL.md` is the approved proposal. Never edit it.** It defines the scope: build the core features first, then the stretch features.
 - **`README.md` started from the proposal** and must be kept up to date as the project changes.
 - **The user must be able to explain all submitted code.** Prefer clear, conventional code over clever code, and explain anything non-obvious when asked.
@@ -69,7 +75,7 @@ These rules come from the original project's design doc and apply unchanged.
 - Usernames are unique ignoring case (`Logan` and `logan` can't both exist) and are matched ignoring case at login; the typed capitalization is kept for display. Passwords are case-sensitive, accept any characters, are never trimmed, and are limited to 72 bytes (bcrypt's limit).
 - Every account needs a US 10-digit phone number. Email is optional, compared ignoring case, and may be shared by several accounts. Customers also have an account type (personal / business / city; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
 - Customers edit their own email, phone and language (`/api/profile`); employees' and admins' details are edited by an admin. Any logged-in user can change their own password: it requires the current password and logs the account out on every device, including the current one. Admins reset forgotten passwords; there is no "forgot password" flow.
-- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation**, enforced on the server too: the request must include `{ confirm: true }`, which React sends only after the second dialog.
+- Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation**, enforced on the server too: the request must include `{ confirm: true }`. In React, clicking Deactivate or Delete opens one in-page confirmation dialog (HTML `<dialog>`), and only confirming in it sends the request.
 - **Admins can't deactivate, delete, or change the role of their own account.** This also guarantees there is always at least one admin.
 - **Usernames never change** after an account is created.
 - Admin password resets: the admin types the new password, and the account is logged out on every device. Deactivating also logs the account out everywhere.
@@ -106,7 +112,9 @@ These rules come from the original project's design doc and apply unchanged.
 - **Enforce permissions on the server** in every route (role and ownership checks). Hiding a button in React doesn't count.
 - Errors come back as `{ error: "message" }` with the right status code (400 / 401 / 403 / 404 / 500).
 - Sessions use random IDs, expire, and live in HTTP-only cookies. Store passwords only as bcrypt hashes.
-- Use React function components and hooks, and load data with `fetch` to relative `/api/...` URLs.
+- Use React function components and hooks, and load data from relative `/api/...` URLs through `client/src/utils/api.js` (or the `useApiData` hook for GETs).
+- To return somewhere after login, pass it as navigation state: `<Link to="/login" state={{ from: path }}>`. Login and Register only call `setUser`; their "already logged in" `<Navigate>` sends the user to `from`. Don't also call `navigate()` there: React Router v7 runs it as a low-priority transition, so the `<Navigate>` check renders first and wins.
+- Build the front end one page at a time, and pause for the user's review after each page.
 - **The site must work well on a phone**, for customers on job sites and employees in the warehouse.
 - Don't add npm dependencies without asking.
 

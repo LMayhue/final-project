@@ -1,4 +1,7 @@
-/* Base styles - feel free to modify and extend */
+/* All of the app's styles, in plain CSS. Phone layouts are in the
+   @media (max-width: 720px) blocks next to the rules they change. */
+
+/* Base styles */
 
 * {
   margin: 0;
@@ -19,24 +22,49 @@ body {
   padding: 0 1rem;
 }
 
-/* Navbar */
+/* Navbar
+   Wide screens: logo on the left, links in a row on the right.
+   Phone screens (the @media rule below): logo and a "Menu" button; the links
+   appear as a list under them only while the menu is open. */
 .navbar {
   background-color: #333;
   color: #fff;
-  padding: 1rem 2rem;
+  padding: 0.75rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.navbar-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
+.navbar-brand {
+  display: flex;
+  align-items: center;
+}
+
+.navbar-logo {
+  height: 40px;
+}
+
 .navbar a {
   color: #fff;
   text-decoration: none;
-  margin-right: 1rem;
 }
 
 .navbar a:hover {
   text-decoration: underline;
+}
+
+.navbar-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 /* The link for the page you're currently on (NavLink adds the "active" class). */
@@ -50,31 +78,57 @@ body {
   text-decoration: none;
 }
 
-.navbar-brand a {
-  font-size: 1.25rem;
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-}
-
-.navbar-logo {
-  height: 40px;
-}
-
-.navbar-links {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;   /* links wrap onto a second line on narrow phone screens */
-  gap: 1rem;
-}
-
-/* gap already spaces the links, so drop the extra margin inside the link group. */
-.navbar-links a {
-  margin-right: 0;
-}
-
 .navbar-user {
   color: #ccc;
+}
+
+/* Only shown on phone screens. */
+.navbar-menu-button {
+  display: none;
+  background-color: transparent;
+  color: #fff;
+  border: 1px solid #fff;
+}
+
+@media (max-width: 720px) {
+  .navbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.75rem 1rem;
+  }
+
+  .navbar-menu-button {
+    display: block;
+  }
+
+  /* Hidden until the menu is opened... */
+  .navbar-links {
+    display: none;
+  }
+
+  /* ...then a full-width list with large tap targets. */
+  .navbar-links.open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-top: 0.5rem;
+  }
+
+  .navbar-links.open a,
+  .navbar-links.open .navbar-user {
+    padding: 0.75rem 0.25rem;
+    border-top: 1px solid #555;
+  }
+
+  .navbar-links.open a.active {
+    border-bottom: none;
+    color: #9cc6f0;
+  }
+
+  .navbar-links.open .btn-logout {
+    margin-top: 0.75rem;
+  }
 }
 
 /* Buttons */
@@ -140,12 +194,168 @@ body {
   font-size: 1rem;
 }
 
+/* Links styled as buttons (Home page actions) */
+a.btn {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
+}
+
+.btn-secondary {
+  background-color: #fff;
+  color: #357abd;
+  border: 1px solid #4a90d9;
+}
+
+.btn-secondary:hover {
+  background-color: #f0f6fd;
+}
+
+.btn-large {
+  padding: 0.85rem 1.25rem;
+  font-size: 1.05rem;
+}
+
 /* Home */
+.home-header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
 .home-logo {
   display: block;
   width: 100%;          /* shrink to fit narrow phone screens... */
-  max-width: 600px;     /* ...but never grow past 600px */
+  max-width: 320px;     /* ...but stay small enough to leave room for the buttons */
   margin: 0 auto 1rem;
+}
+
+.home-header h2 {
+  margin-bottom: 0.5rem;
+}
+
+.home-tagline {
+  color: #555;
+}
+
+/* The main buttons: in a row on wide screens, stacked full-width on phones. */
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.home-actions .btn {
+  flex: 1 1 12rem;
+  max-width: 16rem;
+}
+
+@media (max-width: 720px) {
+  /* Smaller on phones, so the buttons show without scrolling. */
+  .home-logo {
+    max-width: 180px;
+  }
+
+  .home-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* In a column, flex sizing would apply to the height, so turn it off:
+     each button is just its normal height and the full width. */
+  .home-actions .btn {
+    flex: none;
+    max-width: none;
+  }
+}
+
+.home-section {
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.home-section h3 {
+  margin-bottom: 0.75rem;
+}
+
+.home-steps {
+  padding-left: 1.25rem;
+}
+
+.home-steps li + li {
+  margin-top: 0.5rem;
+}
+
+/* Address on the left, hours on the right; stacked on phones (flex-wrap). */
+.store-details-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.store-details address {
+  font-style: normal;
+}
+
+.store-details a {
+  color: #357abd;
+}
+
+.store-hours th {
+  text-align: left;
+  font-weight: 600;
+  padding-right: 1rem;
+}
+
+/* Keep "Monday – Friday" and "7:00 AM – 6:00 PM" each on one line. */
+.store-hours th,
+.store-hours td {
+  white-space: nowrap;
+}
+
+/* Contact page: "Call or email" and "Hours" side by side (one column on
+   phones), "Visit the store" full width below, then "How we can help".
+   The boxes reuse the Home page's section style. */
+.contact-about {
+  margin-bottom: 1.25rem;
+  max-width: 40rem;
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0 1rem;
+}
+
+/* 1 / -1: from the first column line to the last, i.e. the whole row. */
+.contact-visit {
+  grid-column: 1 / -1;
+}
+
+.contact-phone {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.contact-grid p + p {
+  margin-top: 0.4rem;
+}
+
+.contact-note {
+  margin-top: 0.6rem;
+}
+
+.contact-topics div + div {
+  margin-top: 0.75rem;
+}
+
+.contact-topics dt {
+  font-weight: 600;
 }
 
 /* Messages */
@@ -163,4 +373,677 @@ body {
   padding: 0.75rem;
   border-radius: 4px;
   margin-bottom: 1rem;
+}
+
+.success-message {
+  color: #2d6a33;
+  background-color: #e6f4e7;
+  padding: 0.75rem;
+  border-radius: 4px;
+  margin-bottom: 1rem;
+}
+
+/* Page headings and small helpers */
+h2 {
+  margin-bottom: 1rem;
+}
+
+.page-message {
+  text-align: center;
+}
+
+.hint {
+  color: #777;
+  font-size: 0.9rem;
+}
+
+/* "Catalog › Fittings" links above a page's heading. */
+.breadcrumbs {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 0.5rem;
+}
+
+.breadcrumbs a {
+  color: #357abd;
+}
+
+/* A list of links shown as tappable rows (catalog categories and items). */
+.link-list {
+  list-style: none;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.link-list li + li {
+  border-top: 1px solid #eee;
+}
+
+.link-list a {
+  display: block;
+  padding: 0.85rem 1rem;
+  color: #333;
+  text-decoration: none;
+}
+
+.link-list a::after {
+  content: "›";
+  float: right;
+  color: #999;
+}
+
+.link-list a:hover {
+  background-color: #f0f6fd;
+}
+
+/* Item page: picture on the left, add-to-cart form on the right; on phones
+   the picture sits above the form. */
+.item-detail {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.item-detail-form {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-image {
+  flex: none;
+  width: 240px;
+  height: 240px;
+  object-fit: contain; /* show the whole picture, never stretched */
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.item-image-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 720px) {
+  .item-detail {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .item-image {
+    width: 100%;
+    height: 200px;
+  }
+
+  .item-detail-form {
+    width: 100%;
+  }
+}
+
+.add-to-cart {
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+/* Side-by-side form fields that stack on narrow screens. */
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.form-row .form-group {
+  flex: 1 1 10rem;
+}
+
+/* A button that looks like a red text link (Remove, Empty cart). */
+.btn-link-danger {
+  background: none;
+  color: #c9302c;
+  padding: 0.25rem 0.5rem;
+  text-decoration: underline;
+}
+
+.btn-link-danger:hover {
+  color: #a02622;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Cart: one row per line, details on the left and quantity/remove on the
+   right; on phones the controls wrap under the details. */
+.cart-lines {
+  list-style: none;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.cart-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.cart-line + .cart-line {
+  border-top: 1px solid #eee;
+}
+
+.cart-line.unavailable {
+  background-color: #fdf2f2;
+}
+
+.cart-line-details {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 14rem;
+}
+
+.cart-line-name {
+  color: #333;
+  font-weight: 600;
+}
+
+.cart-line-warning {
+  color: #c9302c;
+  font-size: 0.9rem;
+}
+
+.cart-line-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cart-line-quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.cart-line-quantity input {
+  width: 5.5rem;
+  padding: 0.4rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.cart-empty-row {
+  text-align: right;
+  margin: 0.5rem 0 1.5rem;
+}
+
+/* Checkout form under the cart */
+.checkout {
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+}
+
+.checkout h3 {
+  margin-bottom: 0.25rem;
+}
+
+.checkout > .hint {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.checkout .form-group .hint {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .checkout .btn-large {
+    width: 100%;
+  }
+}
+
+/* My Orders: sections of order cards */
+.order-list-section {
+  margin-bottom: 1.5rem;
+}
+
+.order-list-section h3 {
+  margin-bottom: 0.5rem;
+}
+
+/* The admin account list and cards (.account-list, .account-card) look the
+   same as the order list and cards. */
+.order-list,
+.account-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* The whole card is the link, so it's easy to tap on a phone. */
+.order-card,
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  color: #333;
+  text-decoration: none;
+}
+
+.order-card:hover,
+.account-card:hover {
+  border-color: #4a90d9;
+  background-color: #f0f6fd;
+}
+
+.order-card-top,
+.account-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Status label; the colors follow the order page's progress steps. */
+.status-badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background-color: #e9ecef;
+  color: #555;
+}
+
+.status-badge-in_progress {
+  background-color: #dbe9f8;
+  color: #285f9c;
+}
+
+.status-badge-ready {
+  background-color: #4a90d9;
+  color: #fff;
+}
+
+.status-badge-picked_up {
+  background-color: #dcefdd;
+  color: #2d6a33;
+}
+
+.status-badge-cancelled {
+  background-color: #f8dcdb;
+  color: #a12622;
+}
+
+/* Order detail */
+/* Submitted → In Progress → Ready → Picked Up. Steps already passed are
+   green, the current one blue; on phones they stack. */
+.status-steps {
+  list-style: none;
+  display: flex;
+  margin-bottom: 1.25rem;
+  counter-reset: step;
+}
+
+.status-step {
+  flex: 1;
+  text-align: center;
+  padding: 0.6rem 0.25rem;
+  background-color: #e9ecef;
+  color: #666;
+  font-size: 0.95rem;
+  counter-increment: step;
+}
+
+.status-step::before {
+  content: counter(step) ". ";
+}
+
+.status-step + .status-step {
+  border-left: 2px solid #f5f5f5;
+}
+
+.status-step:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.status-step:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.status-step.done {
+  background-color: #dcefdd;
+  color: #2d6a33;
+}
+
+.status-step.current {
+  background-color: #4a90d9;
+  color: #fff;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .status-steps {
+    flex-direction: column;
+  }
+
+  .status-step,
+  .status-step:first-child,
+  .status-step:last-child {
+    text-align: left;
+    padding-left: 0.75rem;
+    border-radius: 0;
+  }
+
+  .status-step + .status-step {
+    border-left: none;
+    border-top: 2px solid #f5f5f5;
+  }
+}
+
+/* Pickup date, placed, customer details: label above value, in a grid. */
+/* The account page's facts (.account-facts) use the same layout. */
+.order-facts,
+.account-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.order-facts dt,
+.account-facts dt {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.order-facts dd,
+.account-facts dd {
+  font-weight: 600;
+}
+
+.order-facts a {
+  color: #357abd;
+}
+
+/* White boxes for the parts of a page (the account page's forms use them too). */
+.order-section,
+.account-section {
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.order-section h3,
+.account-section h3 {
+  margin-bottom: 0.5rem;
+}
+
+.order-lines {
+  list-style: none;
+}
+
+.order-lines li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.order-lines li + li {
+  border-top: 1px solid #eee;
+}
+
+.order-line-quantity {
+  min-width: 3.5rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.order-notes {
+  white-space: pre-wrap;
+}
+
+.order-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.order-actions a {
+  color: #357abd;
+}
+
+/* "Mark as picked up?" / "Cancel this order?" with their two buttons. */
+.order-confirm {
+  margin-bottom: 0.75rem;
+  line-height: 2.4;
+}
+
+@media (max-width: 720px) {
+  .order-action-row {
+    flex-direction: column;
+  }
+}
+
+/* Admin accounts: the list page */
+/* Heading on the left, "New account" on the right. */
+.account-list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.account-list-heading h2 {
+  margin-bottom: 0;
+}
+
+/* Search box, Role and Status side by side; they wrap on narrow screens. */
+.account-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 1rem;
+  padding: 1rem 1rem 0;
+  margin-bottom: 1rem;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.account-filters .form-group {
+  flex: 1 1 9rem;
+}
+
+.account-filters .account-search {
+  flex: 2 1 14rem;
+}
+
+/* Lined up with the inputs: .form-group has the same bottom margin. */
+.account-filters .btn {
+  margin-bottom: 1rem;
+}
+
+.account-list .hint {
+  font-size: 0.85rem;
+}
+
+/* Long emails break onto the next line instead of widening the card. */
+.account-card {
+  overflow-wrap: anywhere;
+}
+
+/* When the username and badges don't fit on one line, the badges move under
+   the username instead of squeezing it. */
+.account-card-top {
+  flex-wrap: wrap;
+}
+
+/* Small labels next to a username (they use .status-badge for the shape). */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.role-badge-employee {
+  background-color: #fdf0d5;
+  color: #845400;
+}
+
+.role-badge-admin {
+  background-color: #ece3f7;
+  color: #5b3a8c;
+}
+
+.badge-deactivated {
+  background-color: #f8dcdb;
+  color: #a12622;
+}
+
+/* Admin accounts: the account page and the New account page */
+.account-page {
+  max-width: 44rem;
+}
+
+.account-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.account-heading h2 {
+  margin-bottom: 0;
+}
+
+.account-section .hint {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.account-section .form-group .hint {
+  margin: 0.25rem 0 0;
+}
+
+.account-section .error-message,
+.account-section .success-message {
+  margin-top: 0.25rem;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Confirmation dialog (components/ConfirmDialog.jsx). The "* { margin: 0 }"
+   rule at the top would pin it to the corner, so margin: auto centres it. */
+.confirm-dialog {
+  margin: auto;
+  width: calc(100% - 2rem);
+  max-width: 26rem;
+  padding: 1.25rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* The grey layer behind the dialog that covers the page. */
+.confirm-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.confirm-dialog h3 {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog p {
+  margin-bottom: 1rem;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .account-filters .btn,
+  .account-actions .btn {
+    width: 100%;
+  }
+
+  /* Stacked, with the confirm button on top, where the thumb is. */
+  .dialog-buttons {
+    flex-direction: column-reverse;
+  }
+
+  .dialog-buttons .btn {
+    width: 100%;
+    padding: 0.75rem;
+  }
+}
+
+/* Order Queue (staff) */
+/* Heading on the left, Refresh on the right. */
+.queue-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.queue-heading h2 {
+  margin-bottom: 0;
+}
+
+.queue-filter {
+  max-width: 22rem;
+}
+
+/* The customer's name and phone on a queue card. */
+.order-card-customer {
+  font-weight: 600;
+}
+
+/* Orders that should already have been picked up stand out. */
+.queue-day-overdue h3 {
+  color: #a12622;
+}
+
+@media (max-width: 720px) {
+  .queue-filter {
+    max-width: none;
+  }
 }

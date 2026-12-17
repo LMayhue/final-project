@@ -4,6 +4,19 @@ import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Catalog from "./pages/Catalog";
+import CategoryItems from "./pages/CategoryItems";
+import ItemDetail from "./pages/ItemDetail";
+import Cart from "./pages/Cart";
+import OrderDetail from "./pages/OrderDetail";
+import MyOrders from "./pages/MyOrders";
+import Contact from "./pages/Contact";
+import OrderQueue from "./pages/OrderQueue";
+import Profile from "./pages/Profile";
+import AdminAccounts from "./pages/AdminAccounts";
+import AdminAccountNew from "./pages/AdminAccountNew";
+import AdminAccountDetail from "./pages/AdminAccountDetail";
+import NotFound from "./pages/NotFound";
 
 function App() {
   const { loading } = useAuth();
@@ -20,6 +33,23 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/catalog" element={<Catalog />} />
+          <Route path="/catalog/:categoryId" element={<CategoryItems />} />
+          <Route path="/items/:itemId" element={<ItemDetail />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/orders" element={<MyOrders />} />
+          <Route path="/orders/:orderId" element={<OrderDetail />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/profile" element={<Profile />} />
+          {/* Staff (employees and admins). */}
+          <Route path="/queue" element={<OrderQueue />} />
+          {/* Admin account management. "new" is matched before :userId,
+              because React Router prefers a fixed path over a parameter. */}
+          <Route path="/admin/accounts" element={<AdminAccounts />} />
+          <Route path="/admin/accounts/new" element={<AdminAccountNew />} />
+          <Route path="/admin/accounts/:userId" element={<AdminAccountDetail />} />
+          {/* Any other URL. */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
     </>

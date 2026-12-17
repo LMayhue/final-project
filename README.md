@@ -12,18 +12,18 @@ Progress against the core features in the proposal. This list is updated as feat
 |---|---|---|
 | Database schema (`server/migrations/`) | Done | — |
 | Login, logout, registration (registering creates a `personal` customer account) | Done | Done |
-| Catalog browsing | Done | Not started |
-| Cart saved in the database | Done | Not started |
-| Orders: submit with pickup-date rules, view, cancel | Done | Not started |
-| Staff order queue: filter, sort, change status | Done | Not started |
-| Admin account management | Done | Not started |
-| Contact page | — | Not started |
+| Catalog browsing (with adding to the cart) | Done | Done |
+| Cart saved in the database | Done | Done |
+| Orders: submit with pickup-date rules, view, cancel | Done | Submit (checkout on the Cart page), order detail and cancel, and the My Orders list are done |
+| Staff order queue: filter, sort, change status | Done | Done (status changes on the order page) |
+| Admin account management | Done | Done |
+| Contact page | — | Done (placeholder details) |
 
 Stretch features:
 
 | Feature | Server API | React pages |
 |---|---|---|
-| Profile editing and password change | Done | Not started |
+| Profile editing and password change | Done | Done |
 | Notifications, language management, automatic deletion of cancelled orders, catalog editor | Not started | Not started |
 
 Custom cut lengths for pipe already work in the cart and orders API.
@@ -57,13 +57,19 @@ Custom cut lengths for pipe already work in the cart and orders API.
 
 ### Test data (optional)
 
-The migrations create empty catalog tables. To fill them with a sample catalog, run this after `npm run migrate`, putting the `DATABASE_URL` from your `.env` in place of the example URL:
+The migrations create empty catalog tables. To fill them with a sample catalog (6 categories, 19 items and their sizes), run this after `npm run migrate`:
 
 ```bash
-psql "postgres://your_user:your_password@localhost:5432/your_db" -f server/test-data/catalog.sql
+npm run load-test-data
 ```
 
-It's safe to run more than once: rows that already exist are skipped.
+It runs `server/test-data/catalog.sql` against the `DATABASE_URL` in your `.env`, all in one transaction, so if anything fails nothing is saved. It's safe to run more than once: rows that already exist are skipped. (You can also run the file yourself with `psql "<your DATABASE_URL>" -f server/test-data/catalog.sql`.)
+
+**Item pictures.** Items have no pictures by default; the item page shows a "No picture yet" box. To add one, put the file (JPG, PNG or WebP; square looks best) in `client/public/images/items/` and set the item's `image_file` to its name:
+
+```sql
+UPDATE items SET image_file = 'pvc-90-elbow.jpg' WHERE name = 'PVC 90° Elbow, Slip x Slip';
+```
 
 **Admin account.** A new database has no admin, and only an admin can create employee and admin accounts. To create the first admin, run this after `npm run migrate`:
 
@@ -92,13 +98,14 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 | `npm run server-dev` | Starts Express with auto-restart on file changes |
 | `npm run client-dev` | Starts the Vite dev server for React |
 | `npm run migrate` | Applies any new SQL files in `server/migrations/` |
+| `npm run load-test-data` | Optional: loads the sample catalog from `server/test-data/catalog.sql` (see "Test data") |
 | `npm run create-first-admin` | Optional: creates the admin account from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` (see "Test data") |
 
 > **Editing from Windows (WSL):** if the project lives in WSL and you edit files from Windows (for example VS Code opened through `\\wsl.localhost`), `npm run server-dev` may not notice the changes. Stop it (Ctrl+C) and start it again to load them.
 
 ## API reference
 
-Every route returns JSON. Errors always look like `{ "error": "message" }`, with status 400 (bad input, including a body that isn't valid JSON), 401 (not logged in), 403 (wrong role), 404 (not found, or belongs to someone else), 409 (changed by someone else first), 413 (body over 100 KB) or 500 (server error). Login uses an HTTP-only `session_id` cookie, so the browser sends it automatically.
+Every route returns JSON. Errors always look like `{ "error": "message" }`, with status 400 (bad input, including a body that isn't valid JSON), 401 (not logged in), 403 (wrong role), 404 (not found, or belongs to someone else), 409 (changed by someone else first), 413 (body over 100 KB) or 500 (server error). Login uses an HTTP-only `session_id` cookie, so the browser sends it automatically. A login lasts 24 hours.
 
 "Staff" means employees and admins. Ids in URLs must be positive whole numbers.
 
@@ -115,7 +122,7 @@ Every route returns JSON. Errors always look like `{ "error": "message" }`, with
 |---|---|---|---|
 | `GET /api/categories` | Anyone | — | `{ categories: [{ id, name }] }` |
 | `GET /api/categories/:id/items` | Anyone | — | `{ category, items: [{ id, name }] }`, only items with something to order |
-| `GET /api/items/:id` | Anyone | — | `{ item: { id, name, category_id, category_name, variants: [{ id, label, allows_custom_length }] } }` |
+| `GET /api/items/:id` | Anyone | — | `{ item: { id, name, image_file, category_id, category_name, variants: [{ id, label, allows_custom_length }] } }`. `image_file` is a file name in `client/public/images/items/`, or `null` (see "Item pictures") |
 
 ### Profile (`/api/profile`)
 The logged-in user's own account. These routes always act on the account in the session cookie, never on an id from the request.
@@ -143,16 +150,25 @@ Each logged-in user (any role) has their own cart. Every route returns the whole
 | `DELETE /api/cart` | Logged in | — | Empties the cart |
 
 ### Orders (`/api/orders`)
-Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time.
+The logged-in user's **own** orders. Every role (customer, employee, admin) uses these routes the same way; staff work on everyone's orders through `/api/staff/orders` below. Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time.
 
 | Method and route | Who | Body | Does |
 |---|---|---|---|
 | `GET /api/orders/pickup-window` | Logged in | — | `{ earliest, latest }`: the allowed pickup dates for an order placed now |
 | `POST /api/orders` | Logged in | `{ pickup_date, notes? }` | Places an order from the whole cart and empties it. Returns 201 `{ order }`. The pickup date is checked against the store's rules; notes are at most 500 characters. Refused if the cart is empty or has unavailable lines. |
-| `GET /api/orders?status=` | Logged in | — | `{ orders }`. Customers: their own, newest first. Staff: every order, soonest pickup first, with `customer_username`, `customer_phone` and `customer_language`. `status` is optional. |
-| `GET /api/orders/:id` | Owner or staff | — | `{ order }` with its `items`. Staff also get the customer's contact details and `cancelled_by_username`. |
-| `PATCH /api/orders/:id/status` | Staff | `{ status }` | Moves the order one step forward or back along `submitted → in_progress → ready → picked_up`. Picked-up and cancelled orders can't change. 409 if someone else changed it first. |
-| `POST /api/orders/:id/cancel` | Owner or staff | — | Cancels the order. Customers: only while `submitted` or `in_progress`. Staff: any status except `picked_up`. Records when and by whom. |
+| `GET /api/orders?status=` | Logged in | — | `{ orders }`: the user's own orders, newest first. `status` is optional. |
+| `GET /api/orders/:id` | Owner | — | `{ order }` with its `items`. Anyone else's order is a 404, the same as a missing one. |
+| `POST /api/orders/:id/cancel` | Owner | — | Cancels the order, only while `submitted` or `in_progress` (once it's `ready`, the customer calls the store). Records when and by whom. |
+
+### Staff orders (`/api/staff/orders`)
+Employees and admins only: customers get 403, guests 401.
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/staff/orders?status=` | Staff | — | `{ orders }`: every order, soonest pickup first, with `customer_username`, `customer_phone` and `customer_language`. `status` is optional: one status, or several separated by commas (`?status=submitted,in_progress,ready`). An unknown status gets 400. |
+| `GET /api/staff/orders/:id` | Staff | — | `{ order }` with its `items`, the customer's contact details and `cancelled_by_username`. |
+| `PATCH /api/staff/orders/:id/status` | Staff | `{ status }` | Moves the order one step forward or back along `submitted → in_progress → ready → picked_up`. Picked-up and cancelled orders can't change. 409 if someone else changed it first. |
+| `POST /api/staff/orders/:id/cancel` | Staff | — | Cancels any order that isn't `picked_up`, including `ready` ones. Records when and by whom. |
 
 ### Admin accounts (`/api/admin/users`)
 Admins only: employees and customers get 403, guests 401. User objects are `{ id, username, email, phone, role, account_type, language_id, language, active, created_at, order_count }` and never include the password hash.
@@ -192,11 +208,14 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `server.js` | Creates the Express app, adds middleware, mounts the API routes, and serves the Handlebars page that loads React. |
 | `db/connection.js` | PostgreSQL connection pool. `DATE` columns come back as plain `"YYYY-MM-DD"` strings so they never shift by a day. |
 | `migrate.js` | Migration runner. Applies each new `.sql` file in `migrations/` once, in order, and records it in a `schema_migrations` table. |
+| `load-catalog.js` | Optional script (`npm run load-test-data`) that runs `test-data/catalog.sql` against the database in `.env`, in one transaction. |
 | `migrations/001_languages_users_sessions.sql` | `languages` (seeded with English and Spanish), `users` (role: customer, employee or admin; required phone, optional email, account type, language), and `sessions`. |
 | `migrations/002_catalog.sql` | `size_codes` (seeded with the code → inch table), `categories`, `items`, and `item_variants`. |
 | `migrations/003_cart_orders.sql` | `cart_items`, `orders` (status, pickup date, cancellation), and `order_items`. |
 | `migrations/004_notifications.sql` | `notifications` for in-site notices. |
 | `migrations/005_case_insensitive_username_email.sql` | Makes usernames unique ignoring case (`Logan` and `logan` can't both exist), lets accounts share an email, and indexes emails for case-insensitive lookup. |
+| `migrations/006_item_images.sql` | Adds `items.image_file`: an optional picture file name (see "Item pictures"). |
+| `migrations/007_sessions_24_hours.sql` | Logins last 24 hours instead of 7 days: changes the `sessions.expires_at` default and shortens sessions that already exist. |
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
@@ -204,7 +223,8 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/profile.js` | `/api/profile` routes for the logged-in user's own account (guests get 401). See "API reference". |
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
-| `controllers/orders.js` | `/api/orders` routes (any logged-in user; guests get 401): pickup window, place an order, list and view orders, change status (staff only), cancel. Checks the pickup date, who may see each order, and the status and cancel rules. See "API reference". |
+| `controllers/orders.js` | `/api/orders` routes for the logged-in user's own orders (any role; guests get 401): pickup window, place an order, list and view their orders, cancel by the customer rules. Checks the pickup date and ownership. See "API reference". |
+| `controllers/staffOrders.js` | `/api/staff/orders` routes (employees and admins only): every order with customer details, change status one step at a time, cancel by the staff rules. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
@@ -214,6 +234,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
 | `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
+| `utils/orderRules.js` | The cancel rules shared by both order controllers: `CUSTOMER_CANCELLABLE`, `STAFF_CANCELLABLE`, and `cancelProblem` (the error message, or `null` if the order can be cancelled). |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
 | `utils/accountFields.js` | `checkEmail`, `checkPhone`, `checkLanguage`: account field checks shared by admin account management and profile editing. Each returns `{ value }` or `{ error }`. |
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
@@ -228,11 +249,62 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 |---|---|
 | `vite.config.js` | Vite configuration. |
 | `src/main.jsx` | React entry point; wraps the app in the router and auth provider. |
-| `src/App.jsx` | Root component; defines the client-side routes. |
-| `src/index.css` | Global styles. |
-| `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. |
+| `src/App.jsx` | Root component; defines the client-side routes (see "Pages" below). |
+| `src/index.css` | All the styles, in one plain CSS file. `@media (max-width: 720px)` rules adjust the layout for phones. |
+| `src/utils/storeInfo.js` | The store's name, address, phone, email, hours and the Contact page text, shared by the Home, Contact and order pages. **Placeholders**: replace them with the real details (the parts marked FILLER are sample text). |
+| `src/utils/api.js` | `api(path, { method, body })`: calls the Express API, returns the JSON, and throws an `Error` with the server's `{ error }` message if the request fails. Every page uses it. On a 401 (the login ended on the server) it sends a `session-ended` event, so the app forgets the user. |
+| `src/utils/orderStatus.js` | Order status names and rules (one step forward or back for staff; who can cancel when), used to decide which buttons to show. The server enforces the same rules. |
+| `src/utils/accounts.js` | Role and account type names (`ROLES`, `ACCOUNT_TYPES` and their labels), and helpers for the admin account forms: `accountToForm`, `formToRequest`, `BLANK_ACCOUNT_FORM`, `passwordProblem` (empty, or the two boxes don't match). |
+| `src/utils/phone.js` | `formatPhone` ("5551110001" → "(555) 111-0001") and `phoneHref` (a `tel:` link). |
+| `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM"), `localDateString` (today, or a day counted from today, as "YYYY-MM-DD" in the browser's time zone) and `isSunday`. |
+| `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. Clears it when `api()` reports a 401, so an expired or ended session shows as logged out and pages that need a login go to the login page. Also holds `loginMessage`, a one-time note for the login page (set after a password change). |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
-| `src/hooks/useRequireUser.js` | Hook for pages that need login; redirects to the login page if no one is logged in. |
-| `src/components/Navbar.jsx` | Navigation bar shown on every page; highlights the link for the current page. |
-| `src/pages/` | Page components: `Home.jsx`, `Login.jsx`, `Register.jsx`. |
+| `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
+| `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading, reload }`. `reload()` loads it again (the Order Queue's Refresh button). |
+| `src/components/Navbar.jsx` | Navigation bar on every page. Shows links for the user's role and highlights the current page; on phones the links fold behind a Menu button. |
+| `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed. Used by My Orders and the Order Queue, which also shows the customer's username, phone and language (`showCustomer`). |
+| `src/components/StaffOnly.jsx` | Wraps the staff pages: guests go to the login page, customers see "Only store staff can see the order queue.", and only employees and admins get the page (the server checks too). |
+| `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
+| `src/components/AdminOnly.jsx` | Wraps the admin pages: guests go to the login page, other roles see "Only admins can manage accounts.", and only admins get the page (the server checks too). |
+| `src/components/AccountCard.jsx` | One account as a tappable card in the admin list: username, role and account type, a Deactivated badge, phone, email and order count. |
+| `src/components/AccountFields.jsx` | The phone, email, role, account type (customers only) and language fields, shared by the New account form and the account page. |
+| `src/components/NewPasswordFields.jsx` | "New password" and "Type it again" boxes, for creating an account, resetting a password (admins) and changing your own (Profile). |
+| `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account. Esc or Cancel closes it; only its confirm button sends the request. |
+| `src/pages/` | One component per route (see "Pages" below). |
 | `src/assets/` | Images (`logo.png`). |
+| `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
+
+#### Pages
+Links to `/login` pass the page to return to as navigation state (`<Link to="/login" state={{ from: "/items/4" }}>`), so after logging in or registering you land back where you were.
+
+| Route | File | Who | Shows |
+|---|---|---|---|
+| `/` | `Home.jsx` | Everyone | Welcome, main buttons for the user's role (guest: catalog, log in, register; customer: catalog, cart, orders; staff: order queue, catalog, and accounts for admins), "How ordering works" for guests and customers, and the store's address and hours. |
+| `/login`, `/register` | `Login.jsx`, `Register.jsx` | Guests | Log in, or create a personal customer account. |
+| `/catalog` | `Catalog.jsx` | Everyone | The categories. |
+| `/catalog/:categoryId` | `CategoryItems.jsx` | Everyone | The items in one category. |
+| `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's picture (or a "No picture yet" box), a size dropdown, and a form to add it to the cart: quantity, plus a length in whole feet for cut pipe. Guests get a link to log in. |
+| `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
+| `/orders` | `MyOrders.jsx` | Logged in (any role) | The user's own orders as cards: "Active orders" (Submitted, In Progress, Ready; soonest pickup first; Ready shows "Ready for pickup") then "Past orders" (Picked Up, Cancelled; newest first). Each card opens the order. With no orders, a link to the catalog. |
+| `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
+| `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
+| `/profile` | `Profile.jsx` | Logged in (any role) | Your own account: username, role and account type (never editable here) and when you joined. Customers edit their phone, email and language and press **Save** at the bottom; employees and admins see their details read only, since an admin manages them. **Change password** (everyone): current password, then the new one typed twice; afterwards every device is logged out, this one too, the login page says "Your password was changed. Please log in with your new password.", and logging in again returns here. |
+| `/queue` | `OrderQueue.jsx` | Employees and admins | Every order as cards with the customer's username, phone and language, grouped by pickup day: "Overdue" (unfinished orders whose pickup day has passed) first, then "Today", "Tomorrow" and later days, each with a count. Opens on orders still to do (Submitted, In Progress, Ready); the Status menu shows one status, Picked Up or Cancelled (most recent day first), or all orders, and is kept in the URL (`?view=`). Refresh reloads the list. Tapping a card opens the order page, where the status is changed. |
+| `/admin/accounts` | `AdminAccounts.jsx` | Admins | Every account as cards, sorted by username: search (username, email or phone), Role and Status (active / deactivated) filters, all kept in the URL so Back returns to the same list. "New account" button. |
+| `/admin/accounts/new` | `AdminAccountNew.jsx` | Admins | Create an account with any role: username (can't be changed later), password typed twice, phone, email, role, account type for customers, language. Opens the new account's page. |
+| `/admin/accounts/:userId` | `AdminAccountDetail.jsx` | Admins | One account: when it was created, order count, whether it can log in. **Details** (phone, email, role, account type, language; Save changes). **Reset password** (typed twice; logs the account out everywhere). **Account access**: Deactivate or Reactivate, and Delete; Deactivate and Delete ask once more in a dialog. On your own account the role can't be changed and Deactivate and Delete aren't offered; resetting your own password logs you out. |
+| any other URL | `NotFound.jsx` | Everyone | "Page not found". |
+
+## Changes from the proposal
+
+`PROPOSAL.md` is kept exactly as it was approved. These are the places where the finished project differs from it, and why.
+
+- **Name.** The proposal calls the store "Durk's Plumbing Supply" and the site "Durk's Online Ordering". The project now uses "Logan's Plumbing Supply" and "Logan's Plumbing Order Service".
+- **Self-registration.** The proposal says there is no self sign-up. The app has a Register page (`/register`, `POST /api/auth/register`), but an account made there is always a `personal` customer account. Business and city accounts still need the store to verify them, and then an admin changes the account type. Only admins can create employee and admin accounts.
+- **Staff order routes.** The proposal has one set of order routes, with `GET /api/orders` returning all orders for staff and `PATCH /api/orders/:id/status`. Instead:
+  - `/api/orders` is always the logged-in user's own orders, for every role, since staff can place orders too.
+  - Staff work on everyone's orders at `/api/staff/orders` (list, view, `PATCH /api/staff/orders/:id/status`, cancel).
+
+  Each router checks one set of permissions and cancel rules, so customer and staff rules can't get mixed up.
+- **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), and `GET /api/languages` (the language menu for account forms).
+- **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006). This wasn't in the proposal.

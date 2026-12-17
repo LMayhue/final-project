@@ -1,13 +1,14 @@
 {
-  "name": "starter-app",
+  "name": "final-project",
   "version": "1.0.0",
   "type": "module",
-  "description": "A full-stack starter app with React, Express, and PostgreSQL",
+  "description": "Logan's Online Ordering - CS 2610 final project (React + Express + PostgreSQL)",
   "scripts": {
     "server-dev": "node --watch server/server.js",
     "client-dev": "vite client",
     "migrate": "node server/migrate.js",
-    "create-first-admin": "node server/test-data/create-admin.js"
+    "create-first-admin": "node server/test-data/create-admin.js",
+    "load-test-data": "node server/load-catalog.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

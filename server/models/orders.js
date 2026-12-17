@@ -36,8 +36,10 @@ export async function listOrdersForUser(userId, status) {
 
 // Every order, for the staff queue: soonest pickup first, then oldest order
 // first. Includes who placed it and how to reach them. customer_language is
-// null for "No preference". status is optional: null means all.
-export async function listAllOrders(status) {
+// null for "No preference". statuses is an array of statuses to include, or
+// null for all of them. pg sends a JavaScript array as a PostgreSQL array,
+// and "= ANY($1)" is true when the status is any element of it.
+export async function listAllOrders(statuses) {
   const result = await pool.query(
     `SELECT ${ORDER_SUMMARY_COLUMNS},
             users.username AS customer_username,
@@ -46,9 +48,9 @@ export async function listAllOrders(status) {
      FROM orders
      JOIN users ON orders.user_id = users.id
      LEFT JOIN languages ON users.language_id = languages.id
-     WHERE ($1::TEXT IS NULL OR orders.status = $1)
+     WHERE ($1::TEXT[] IS NULL OR orders.status = ANY($1::TEXT[]))
      ORDER BY orders.pickup_date, orders.created_at, orders.id`,
-    [status]
+    [statuses]
   );
   return result.rows;
 }
