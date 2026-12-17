@@ -1,5 +1,6 @@
 /* All of the app's styles, in plain CSS. Phone layouts are in the
-   @media (max-width: 720px) blocks next to the rules they change. */
+   @media (max-width: 720px) blocks next to the rules they change (the
+   navbar's is 800px). */
 
 /* Color scheme: copper and slate. Every color in this file comes from these
    variables, so changing the scheme means changing only this block. */
@@ -76,8 +77,8 @@ a {
 }
 
 /* Navbar
-   Wide screens: logo on the left, links in a row on the right.
-   Phone screens (the @media rule below): logo and a "Menu" button; the links
+   Wide screens: the store name on the left, links in a row on the right.
+   Phone screens (the @media rule below): the name and a "Menu" button; the links
    appear as a list under them only while the menu is open. */
 .navbar {
   background-color: var(--slate);
@@ -96,13 +97,25 @@ a {
   align-items: center;
 }
 
-.navbar-brand {
-  display: flex;
-  align-items: center;
+/* "Logan's Plumbing" on the left, in the heading font. */
+.navbar a.navbar-brand {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 40px; /* the height the old logo picture had */
 }
 
-.navbar-logo {
+.navbar a.navbar-brand:hover {
+  text-decoration: none;
+  color: var(--accent-on-dark);
+}
+
+/* The small elbow logo replaces the name on narrow screens (@media below). */
+.navbar-brand-mark {
+  display: none;
   height: 40px;
+  width: 40px;
 }
 
 .navbar a {
@@ -132,10 +145,6 @@ a {
   text-decoration: none;
 }
 
-.navbar-user {
-  color: var(--nav-muted);
-}
-
 /* Only shown on phone screens. */
 .navbar-menu-button {
   display: none;
@@ -144,7 +153,165 @@ a {
   border: 1px solid var(--on-dark);
 }
 
-@media (max-width: 720px) {
+/* The cart icon and Menu button, on the right of the phone top bar. */
+.navbar-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+/* Cart icon and the name menu, at the end of the row of links. */
+.navbar-account {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin-left: 0.5rem;
+}
+
+/* Cart icon with its count in a small copper circle on its corner. */
+.cart-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.navbar a.cart-link:hover,
+.navbar-links a.cart-link.active {
+  text-decoration: none;
+  border-bottom: none;
+  padding-bottom: 0;
+  color: var(--accent-on-dark);
+}
+
+.cart-count {
+  position: absolute;
+  top: -7px;
+  right: -10px;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  border: 2px solid var(--slate);
+  background-color: var(--accent);
+  color: var(--on-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: calc(1.3rem - 4px);
+  text-align: center;
+}
+
+/* Phone screens show the top-bar cart instead (see the @media rule). */
+.cart-link-phone {
+  display: none;
+}
+
+/* "Hi, AdminUser ▾" and its drop-down menu. */
+.user-menu {
+  position: relative;
+}
+
+.user-menu-toggle {
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  color: var(--on-dark);
+  font: inherit;
+  cursor: pointer;
+  /* A very long username ends in "..." instead of pushing the bar wider. */
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu-toggle:hover,
+.user-menu-toggle[aria-expanded="true"] {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Hidden until the name is clicked; then a small card under the name. */
+.user-menu-items {
+  display: none;
+  flex-direction: column;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 10;
+  min-width: 11rem;
+  padding: 0.35rem 0;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.user-menu-items.open {
+  display: flex;
+}
+
+.navbar .user-menu-items a,
+.user-menu-logout {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 1rem;
+  background: none;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.navbar .user-menu-items a:hover,
+.user-menu-logout:hover {
+  background-color: var(--accent-tint);
+  text-decoration: none;
+}
+
+.navbar-links .user-menu-items a.active {
+  border-bottom: none;
+  padding-bottom: 0.55rem;
+  color: var(--accent-dark);
+}
+
+/* Log out stands apart from the links: red, bold, below a divider. */
+.user-menu-logout {
+  border-top: 1px solid var(--divider);
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.user-menu-logout:hover {
+  background-color: var(--danger-tint);
+}
+
+/* The name label above the rows, only on phones. */
+.user-menu-name {
+  display: none;
+}
+
+/* Between 801 and 1000px the navbar's spacing tightens, so the store name,
+   links, cart and "Hi, name" still fit on one line. */
+@media (max-width: 1000px) {
+  .navbar {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .navbar-links {
+    gap: 0.8rem;
+  }
+
+  .navbar-account {
+    gap: 0.9rem;
+    margin-left: 0.25rem;
+  }
+}
+
+/* The navbar switches to its phone layout (Menu button) a little wider than
+   the rest of the site, at 800px: below that, everything no longer fits on
+   one line. */
+@media (max-width: 800px) {
   .navbar {
     flex-direction: column;
     align-items: stretch;
@@ -169,8 +336,7 @@ a {
     padding-top: 0.5rem;
   }
 
-  .navbar-links.open a,
-  .navbar-links.open .navbar-user {
+  .navbar-links.open a {
     padding: 0.75rem 0.25rem;
     border-top: 1px solid var(--nav-divider);
   }
@@ -180,8 +346,80 @@ a {
     color: var(--accent-on-dark);
   }
 
-  .navbar-links.open .btn-logout {
+  /* The small elbow logo instead of the store's name. */
+  .navbar-brand-name {
+    display: none;
+  }
+
+  .navbar-brand-mark {
+    display: block;
+  }
+
+  /* The cart lives in the top bar on phones. */
+  .cart-link-phone {
+    display: inline-flex;
+  }
+
+  .cart-link-wide {
+    display: none;
+  }
+
+  /* The name menu becomes plain rows: no button, no floating card. */
+  .navbar-account {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin-left: 0;
+  }
+
+  .user-menu-toggle {
+    display: none;
+  }
+
+  .user-menu-items,
+  .user-menu-items.open {
+    display: flex;
+    position: static;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+
+  .user-menu-name {
+    display: block;
+    padding: 0.75rem 0.25rem;
+    border-top: 1px solid var(--nav-divider);
+    color: var(--nav-muted);
+  }
+
+  .navbar-links.open .user-menu-items a {
+    padding: 0.75rem 0.25rem;
+    color: var(--on-dark);
+  }
+
+  .navbar-links.open .user-menu-items a.active {
+    color: var(--accent-on-dark);
+  }
+
+  .navbar .user-menu-items a:hover {
+    background: none;
+  }
+
+  /* Log out as a solid red button at the bottom of the menu. */
+  .user-menu-logout {
     margin-top: 0.75rem;
+    padding: 0.65rem 1rem;
+    border: none;
+    border-radius: var(--radius);
+    background-color: var(--danger);
+    color: var(--on-dark);
+    text-align: center;
+  }
+
+  .user-menu-logout:hover {
+    background-color: var(--danger-dark);
   }
 }
 
@@ -210,16 +448,6 @@ a {
 
 .btn-danger:hover {
   background-color: var(--danger-dark);
-}
-
-.btn-logout {
-  background-color: transparent;
-  color: var(--on-dark);
-  border: 1px solid var(--on-dark);
-}
-
-.btn-logout:hover {
-  background-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Forms */

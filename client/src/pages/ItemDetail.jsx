@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useLocation } from "react-router";
 import { useApiData } from "../hooks/useApiData";
 import { useAuth } from "../hooks/useAuth";
+import { useCart } from "../hooks/useCart";
 import { api } from "../utils/api";
 
 // The same limits the server enforces (server/controllers/cart.js). The
@@ -66,6 +67,7 @@ function ItemImage({ item }) {
 
 function AddToCartForm({ item }) {
   const { user } = useAuth();
+  const { setCartCount } = useCart();
   const location = useLocation();
 
   // With only one size, pick it for them.
@@ -102,7 +104,9 @@ function AddToCartForm({ item }) {
 
     setSubmitting(true);
     try {
-      await api("/api/cart", {
+      // The server sends back the whole cart; its line count goes on the
+      // navbar's cart icon.
+      const data = await api("/api/cart", {
         method: "POST",
         body: {
           variant_id: variant.id,
@@ -110,6 +114,7 @@ function AddToCartForm({ item }) {
           custom_length: needsLength ? feet : null,
         },
       });
+      setCartCount(data.items.length);
       const cut = needsLength ? ` cut to ${feet} ft` : "";
       setMessage(`Added ${qty} × ${variant.label}${cut} to your cart.`);
       setQuantity("1");

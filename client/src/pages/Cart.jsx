@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router";
 import { useRequireUser } from "../hooks/useRequireUser";
 import { useApiData } from "../hooks/useApiData";
+import { useCart } from "../hooks/useCart";
 import { api } from "../utils/api";
 import { formatDate, isSunday } from "../utils/dates";
 
@@ -15,6 +16,7 @@ const MAX_NOTES = 500;
 function Cart() {
   const user = useRequireUser();
   const navigate = useNavigate();
+  const { setCartCount } = useCart();
 
   // null until the cart has loaded.
   const [items, setItems] = useState(null);
@@ -28,17 +30,22 @@ function Cart() {
   useEffect(() => {
     if (!user) return;
     api("/api/cart")
-      .then((data) => setItems(data.items))
+      .then((data) => {
+        setItems(data.items);
+        setCartCount(data.items.length);
+      })
       .catch((err) => setLoadError(err.message));
-  }, [user]);
+  }, [user, setCartCount]);
 
-  // Runs one cart change (each route returns the whole updated cart).
+  // Runs one cart change (each route returns the whole updated cart). The
+  // navbar's cart number follows it.
   async function changeCart(request) {
     setError("");
     pendingSaves.current.add(request);
     try {
       const data = await request;
       setItems(data.items);
+      setCartCount(data.items.length);
       return true;
     } catch (err) {
       setError(err.message);
@@ -69,6 +76,7 @@ function Cart() {
       method: "POST",
       body: { pickup_date: pickupDate, notes },
     });
+    setCartCount(0); // placing the order emptied the cart
     navigate(`/orders/${data.order.id}`);
   }
 

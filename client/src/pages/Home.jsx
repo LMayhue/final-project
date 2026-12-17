@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { STORE } from "../utils/storeInfo";
 import StoreHours from "../components/StoreHours";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo.svg";
 
 // Home is public: anyone can see it, logged in or not.
 // The buttons depend on who's logged in (user is null for a guest), so each

@@ -1,20 +1,25 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
+import { useCart } from "../hooks/useCart";
 import { api } from "../utils/api";
-import logo from "../assets/logo.png";
+import logoMark from "../assets/logo-mark.svg";
 
 // Shown at the top of every page. The links depend on who's logged in:
 //   everyone:          Catalog, Contact
-//   logged-in users:   Cart, My Orders, Profile, Log out
 //   employees, admins: Order Queue
 //   admins:            Accounts
+//   logged-in users:   a cart icon with the number of lines in the cart, and
+//                      their name, which opens a menu: Settings (/profile),
+//                      My Orders, Log out
 //   guests:            Log in, Register
 // Hiding a link doesn't protect a page: the server checks the role on every
 // request.
 //
 // On narrow (phone) screens the links fold behind a "Menu" button; index.css
-// hides them unless the menu is open. On wider screens they're always shown.
+// hides them unless the menu is open. The cart icon stays in the top bar next
+// to the Menu button, and the name's menu items become plain rows in the
+// opened menu. On wider screens everything is in one row.
 // NavLink adds the "active" class to the link for the page you're on.
 function Navbar() {
   const { user, setUser } = useAuth();
@@ -42,18 +47,25 @@ function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar-top">
+        {/* Links to the home page. Wide screens show the store's name; narrow
+            ones show the small elbow logo instead (index.css picks one). */}
         <Link to="/" className="navbar-brand" onClick={closeMenu}>
-          <img src={logo} alt="Logan's Plumbing Supply" className="navbar-logo" />
+          <span className="navbar-brand-name">Logan's Plumbing</span>
+          <img src={logoMark} alt="Logan's Plumbing" className="navbar-brand-mark" />
         </Link>
-        <button
-          type="button"
-          className="btn navbar-menu-button"
-          aria-expanded={menuOpen}
-          aria-controls="navbar-links"
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          {menuOpen ? "Close" : "Menu"}
-        </button>
+        <div className="navbar-top-right">
+          {/* Phone screens only (index.css hides it on wider ones). */}
+          {user && <CartLink className="cart-link-phone" onClick={closeMenu} />}
+          <button
+            type="button"
+            className="btn navbar-menu-button"
+            aria-expanded={menuOpen}
+            aria-controls="navbar-links"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
+        </div>
       </div>
 
       {/* Clicking any link closes the phone menu. */}
@@ -65,20 +77,16 @@ function Navbar() {
         }}
       >
         <NavLink to="/catalog">Catalog</NavLink>
-        {user && <NavLink to="/cart">Cart</NavLink>}
-        {user && <NavLink to="/orders">My Orders</NavLink>}
         {isStaff && <NavLink to="/queue">Order Queue</NavLink>}
         {isAdmin && <NavLink to="/admin/accounts">Accounts</NavLink>}
         <NavLink to="/contact">Contact</NavLink>
-        {user && <NavLink to="/profile">Profile</NavLink>}
 
         {user ? (
-          <>
-            <span className="navbar-user">Hi, {user.username}</span>
-            <button type="button" onClick={handleLogout} className="btn btn-logout">
-              Log out
-            </button>
-          </>
+          <div className="navbar-account">
+            {/* Wider screens only; phones have the one in the top bar. */}
+            <CartLink className="cart-link-wide" />
+            <UserMenu username={user.username} onLogout={handleLogout} />
+          </div>
         ) : (
           <>
             <NavLink to="/login">Log in</NavLink>
@@ -87,6 +95,117 @@ function Navbar() {
         )}
       </div>
     </nav>
+  );
+}
+
+// The cart icon, linking to /cart, with a small number for how many lines
+// are in the cart (from CartContext). No number shows until it has loaded.
+function CartLink({ className, onClick }) {
+  const { cartCount } = useCart();
+  const label =
+    cartCount === null
+      ? "Cart"
+      : `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`;
+
+  return (
+    <NavLink
+      to="/cart"
+      className={`cart-link ${className}`}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      {/* A shopping cart drawn with lines: the basket and handle, then two wheels. */}
+      <svg
+        className="cart-icon"
+        viewBox="0 0 24 24"
+        width="26"
+        height="26"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2 3h3l2.7 11.2a2 2 0 0 0 2 1.5h7.6a2 2 0 0 0 2-1.6L21 7H6" />
+        <circle cx="9.5" cy="20" r="1.5" />
+        <circle cx="17.5" cy="20" r="1.5" />
+      </svg>
+      {cartCount !== null && <span className="cart-count">{cartCount}</span>}
+    </NavLink>
+  );
+}
+
+// "Hi, AdminUser ▾": clicking the name opens a small menu with Settings,
+// My Orders and Log out. It closes when you pick something, click anywhere
+// else, or press Esc. On phone screens index.css always shows the items, as
+// rows inside the opened navbar menu, and hides the name button.
+function UserMenu({ username, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  // While it's open, listen for a click outside it or the Esc key.
+  useEffect(() => {
+    if (!open) return;
+
+    function handleClick(e) {
+      if (!menuRef.current.contains(e.target)) setOpen(false);
+    }
+    function handleKey(e) {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current.focus(); // back to the name, for keyboard users
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    // Stop listening when it closes.
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+  }
+
+  return (
+    <div className="user-menu" ref={menuRef}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="user-menu-toggle"
+        aria-expanded={open}
+        aria-controls="user-menu-items"
+        onClick={() => setOpen(!open)}
+      >
+        Hi, {username} <span aria-hidden="true">▾</span>
+      </button>
+
+      <div id="user-menu-items" className={open ? "user-menu-items open" : "user-menu-items"}>
+        {/* Phone screens only: the name above the rows. */}
+        <span className="user-menu-name">Hi, {username}</span>
+        <NavLink to="/profile" onClick={close}>
+          Settings
+        </NavLink>
+        <NavLink to="/orders" onClick={close}>
+          My Orders
+        </NavLink>
+        <button
+          type="button"
+          className="user-menu-logout"
+          onClick={() => {
+            close();
+            onLogout();
+          }}
+        >
+          Log out
+        </button>
+      </div>
+    </div>
   );
 }
 

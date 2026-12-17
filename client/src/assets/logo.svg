@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 150" role="img" aria-label="Logan's Plumbing Supply">
+  <!-- The full logo, for light backgrounds (the Home page): a copper 90°
+       pipe elbow around the letters LP, with the store name beside it. -->
+
+  <!-- The elbow: down, a rounded bend, then right. -->
+  <path d="M30 26 V95 a25 25 0 0 0 25 25 H104" fill="none" stroke="#b5651d" stroke-width="18"/>
+  <!-- The two darker fittings at its ends. -->
+  <rect x="10" y="18" width="40" height="12" rx="3" fill="#8f4c12"/>
+  <rect x="100" y="99" width="12" height="42" rx="3" fill="#8f4c12"/>
+
+  <!-- LP inside the bend. -->
+  <text x="46" y="96" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="700" fill="#2f3e46">LP</text>
+
+  <!-- The name. -->
+  <text x="128" y="78" font-family="Georgia, 'Times New Roman', serif" font-size="23" font-weight="700" fill="#2f3e46">Logan's</text>
+  <text x="128" y="103" font-family="Georgia, 'Times New Roman', serif" font-size="23" font-weight="700" fill="#2f3e46">Plumbing</text>
+  <text x="129" y="122" font-family="system-ui, sans-serif" font-size="11" letter-spacing="2.5" fill="#7a6d62">SUPPLY</text>
+</svg>
