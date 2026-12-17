@@ -5,6 +5,7 @@ import { api } from "../utils/api";
 import { formatDate, formatDateTime } from "../utils/dates";
 import { STATUS_FLOW, STATUS_LABELS, statusMoves, canCancel } from "../utils/orderStatus";
 import { STORE } from "../utils/storeInfo";
+import { formatPhone, phoneHref } from "../utils/phone";
 
 // /orders/:orderId: one order. Customers see only their own (the server
 // answers 404 for anyone else's). Employees and admins see any order, with the
@@ -79,7 +80,7 @@ function OrderDetail() {
             <div>
               <dt>Phone</dt>
               <dd>
-                <a href={`tel:+1${order.customer_phone}`}>
+                <a href={phoneHref(order.customer_phone)}>
                   {formatPhone(order.customer_phone)}
                 </a>
               </dd>
@@ -299,11 +300,6 @@ function OrderActions({ order, isStaff, ordersApi, onChanged }) {
         ))}
     </section>
   );
-}
-
-// "5551110001" -> "(555) 111-0001". The server stores phone numbers as 10 digits.
-function formatPhone(digits) {
-  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
 export default OrderDetail;

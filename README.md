@@ -16,7 +16,7 @@ Progress against the core features in the proposal. This list is updated as feat
 | Cart saved in the database | Done | Done |
 | Orders: submit with pickup-date rules, view, cancel | Done | Submit (checkout on the Cart page), order detail and cancel, and the My Orders list are done |
 | Staff order queue: filter, sort, change status | Done | Not started |
-| Admin account management | Done | Not started |
+| Admin account management | Done | Done |
 | Contact page | — | Done (placeholder details) |
 
 Stretch features:
@@ -254,6 +254,8 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/utils/storeInfo.js` | The store's name, address, phone, email, hours and the Contact page text, shared by the Home, Contact and order pages. **Placeholders**: replace them with the real details (the parts marked FILLER are sample text). |
 | `src/utils/api.js` | `api(path, { method, body })`: calls the Express API, returns the JSON, and throws an `Error` with the server's `{ error }` message if the request fails. Every page uses it. On a 401 (the login ended on the server) it sends a `session-ended` event, so the app forgets the user. |
 | `src/utils/orderStatus.js` | Order status names and rules (one step forward or back for staff; who can cancel when), used to decide which buttons to show. The server enforces the same rules. |
+| `src/utils/accounts.js` | Role and account type names (`ROLES`, `ACCOUNT_TYPES` and their labels), and helpers for the admin account forms: `accountToForm`, `formToRequest`, `BLANK_ACCOUNT_FORM`, `passwordProblem` (empty, or the two boxes don't match). |
+| `src/utils/phone.js` | `formatPhone` ("5551110001" → "(555) 111-0001") and `phoneHref` (a `tel:` link). |
 | `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM") and `isSunday`. |
 | `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. Clears it when `api()` reports a 401, so an expired or ended session shows as logged out and pages that need a login go to the login page. |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
@@ -262,6 +264,11 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/components/Navbar.jsx` | Navigation bar on every page. Shows links for the user's role and highlights the current page; on phones the links fold behind a Menu button. |
 | `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed. Used by My Orders. |
 | `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
+| `src/components/AdminOnly.jsx` | Wraps the admin pages: guests go to the login page, other roles see "Only admins can manage accounts.", and only admins get the page (the server checks too). |
+| `src/components/AccountCard.jsx` | One account as a tappable card in the admin list: username, role and account type, a Deactivated badge, phone, email and order count. |
+| `src/components/AccountFields.jsx` | The phone, email, role, account type (customers only) and language fields, shared by the New account form and the account page. |
+| `src/components/NewPasswordFields.jsx` | "New password" and "Type it again" boxes, for creating an account and resetting a password. |
+| `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account. Esc or Cancel closes it; only its confirm button sends the request. |
 | `src/pages/` | One component per route (see "Pages" below). |
 | `src/assets/` | Images (`logo.png`). |
 | `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
@@ -280,6 +287,9 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/orders` | `MyOrders.jsx` | Logged in (any role) | The user's own orders as cards: "Active orders" (Submitted, In Progress, Ready; soonest pickup first; Ready shows "Ready for pickup") then "Past orders" (Picked Up, Cancelled; newest first). Each card opens the order. With no orders, a link to the catalog. |
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
+| `/admin/accounts` | `AdminAccounts.jsx` | Admins | Every account as cards, sorted by username: search (username, email or phone), Role and Status (active / deactivated) filters, all kept in the URL so Back returns to the same list. "New account" button. |
+| `/admin/accounts/new` | `AdminAccountNew.jsx` | Admins | Create an account with any role: username (can't be changed later), password typed twice, phone, email, role, account type for customers, language. Opens the new account's page. |
+| `/admin/accounts/:userId` | `AdminAccountDetail.jsx` | Admins | One account: when it was created, order count, whether it can log in. **Details** (phone, email, role, account type, language; Save changes). **Reset password** (typed twice; logs the account out everywhere). **Account access**: Deactivate or Reactivate, and Delete; Deactivate and Delete ask once more in a dialog. On your own account the role can't be changed and Deactivate and Delete aren't offered; resetting your own password logs you out. |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |
 
 ## Changes from the proposal

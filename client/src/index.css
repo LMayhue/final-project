@@ -624,7 +624,10 @@ h2 {
   margin-bottom: 0.5rem;
 }
 
-.order-list {
+/* The admin account list and cards (.account-list, .account-card) look the
+   same as the order list and cards. */
+.order-list,
+.account-list {
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -632,7 +635,8 @@ h2 {
 }
 
 /* The whole card is the link, so it's easy to tap on a phone. */
-.order-card {
+.order-card,
+.account-card {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -644,12 +648,14 @@ h2 {
   text-decoration: none;
 }
 
-.order-card:hover {
+.order-card:hover,
+.account-card:hover {
   border-color: #4a90d9;
   background-color: #f0f6fd;
 }
 
-.order-card-top {
+.order-card-top,
+.account-card-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -754,19 +760,23 @@ h2 {
 }
 
 /* Pickup date, placed, customer details: label above value, in a grid. */
-.order-facts {
+/* The account page's facts (.account-facts) use the same layout. */
+.order-facts,
+.account-facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   gap: 0.75rem 1.5rem;
   margin-bottom: 1.25rem;
 }
 
-.order-facts dt {
+.order-facts dt,
+.account-facts dt {
   font-size: 0.85rem;
   color: #666;
 }
 
-.order-facts dd {
+.order-facts dd,
+.account-facts dd {
   font-weight: 600;
 }
 
@@ -774,7 +784,9 @@ h2 {
   color: #357abd;
 }
 
-.order-section {
+/* White boxes for the parts of a page (the account page's forms use them too). */
+.order-section,
+.account-section {
   background-color: #fff;
   border: 1px solid #ddd;
   border-radius: 6px;
@@ -782,7 +794,8 @@ h2 {
   margin-bottom: 1rem;
 }
 
-.order-section h3 {
+.order-section h3,
+.account-section h3 {
   margin-bottom: 0.5rem;
 }
 
@@ -830,5 +843,172 @@ h2 {
 @media (max-width: 720px) {
   .order-action-row {
     flex-direction: column;
+  }
+}
+
+/* Admin accounts: the list page */
+/* Heading on the left, "New account" on the right. */
+.account-list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.account-list-heading h2 {
+  margin-bottom: 0;
+}
+
+/* Search box, Role and Status side by side; they wrap on narrow screens. */
+.account-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 1rem;
+  padding: 1rem 1rem 0;
+  margin-bottom: 1rem;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.account-filters .form-group {
+  flex: 1 1 9rem;
+}
+
+.account-filters .account-search {
+  flex: 2 1 14rem;
+}
+
+/* Lined up with the inputs: .form-group has the same bottom margin. */
+.account-filters .btn {
+  margin-bottom: 1rem;
+}
+
+.account-list .hint {
+  font-size: 0.85rem;
+}
+
+/* Long emails break onto the next line instead of widening the card. */
+.account-card {
+  overflow-wrap: anywhere;
+}
+
+/* When the username and badges don't fit on one line, the badges move under
+   the username instead of squeezing it. */
+.account-card-top {
+  flex-wrap: wrap;
+}
+
+/* Small labels next to a username (they use .status-badge for the shape). */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.role-badge-employee {
+  background-color: #fdf0d5;
+  color: #845400;
+}
+
+.role-badge-admin {
+  background-color: #ece3f7;
+  color: #5b3a8c;
+}
+
+.badge-deactivated {
+  background-color: #f8dcdb;
+  color: #a12622;
+}
+
+/* Admin accounts: the account page and the New account page */
+.account-page {
+  max-width: 44rem;
+}
+
+.account-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.account-heading h2 {
+  margin-bottom: 0;
+}
+
+.account-section .hint {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.account-section .form-group .hint {
+  margin: 0.25rem 0 0;
+}
+
+.account-section .error-message,
+.account-section .success-message {
+  margin-top: 0.25rem;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Confirmation dialog (components/ConfirmDialog.jsx). The "* { margin: 0 }"
+   rule at the top would pin it to the corner, so margin: auto centres it. */
+.confirm-dialog {
+  margin: auto;
+  width: calc(100% - 2rem);
+  max-width: 26rem;
+  padding: 1.25rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* The grey layer behind the dialog that covers the page. */
+.confirm-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.confirm-dialog h3 {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog p {
+  margin-bottom: 1rem;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .account-filters .btn,
+  .account-actions .btn {
+    width: 100%;
+  }
+
+  /* Stacked, with the confirm button on top, where the thumb is. */
+  .dialog-buttons {
+    flex-direction: column-reverse;
+  }
+
+  .dialog-buttons .btn {
+    width: 100%;
+    padding: 0.75rem;
   }
 }

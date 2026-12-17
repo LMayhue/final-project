@@ -11,6 +11,9 @@ import Cart from "./pages/Cart";
 import OrderDetail from "./pages/OrderDetail";
 import MyOrders from "./pages/MyOrders";
 import Contact from "./pages/Contact";
+import AdminAccounts from "./pages/AdminAccounts";
+import AdminAccountNew from "./pages/AdminAccountNew";
+import AdminAccountDetail from "./pages/AdminAccountDetail";
 import NotFound from "./pages/NotFound";
 
 function App() {
@@ -35,6 +38,11 @@ function App() {
           <Route path="/orders" element={<MyOrders />} />
           <Route path="/orders/:orderId" element={<OrderDetail />} />
           <Route path="/contact" element={<Contact />} />
+          {/* Admin account management. "new" is matched before :userId,
+              because React Router prefers a fixed path over a parameter. */}
+          <Route path="/admin/accounts" element={<AdminAccounts />} />
+          <Route path="/admin/accounts/new" element={<AdminAccountNew />} />
+          <Route path="/admin/accounts/:userId" element={<AdminAccountDetail />} />
           {/* Any other URL. */}
           <Route path="*" element={<NotFound />} />
         </Routes>
