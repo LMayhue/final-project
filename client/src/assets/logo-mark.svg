@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="Logan's Plumbing">
+  <!-- The small logo, for the dark navbar on narrow screens: just the
+       copper elbow with LP inside it, in lighter colors that show on slate. -->
+
+  <!-- The elbow: down, a rounded bend, then right. -->
+  <path d="M14 9 V50 a16 16 0 0 0 16 16 H66" fill="none" stroke="#e8a86a" stroke-width="12"/>
+  <!-- The two fittings at its ends. -->
+  <rect x="5" y="4" width="18" height="8" rx="2" fill="#b5651d"/>
+  <rect x="64" y="57" width="8" height="18" rx="2" fill="#b5651d"/>
+
+  <!-- LP inside the bend. -->
+  <text x="25" y="53" font-family="Georgia, 'Times New Roman', serif" font-size="27" font-weight="700" fill="#ffffff">LP</text>
+</svg>

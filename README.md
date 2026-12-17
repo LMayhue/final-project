@@ -248,9 +248,9 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | File | Contents |
 |---|---|
 | `vite.config.js` | Vite configuration. |
-| `src/main.jsx` | React entry point; wraps the app in the router and auth provider. |
+| `src/main.jsx` | React entry point; wraps the app in the router, the auth provider and the cart-count provider. |
 | `src/App.jsx` | Root component; defines the client-side routes (see "Pages" below). |
-| `src/index.css` | All the styles, in one plain CSS file. `@media (max-width: 720px)` rules adjust the layout for phones. |
+| `src/index.css` | All the styles, in one plain CSS file. The copper and slate color scheme, the corner sizes and the heading font are CSS variables in the `:root` block at the top, so every color is set in one place. `@media (max-width: 720px)` rules adjust the layout for phones. |
 | `src/utils/storeInfo.js` | The store's name, address, phone, email, hours and the Contact page text, shared by the Home, Contact and order pages. **Placeholders**: replace them with the real details (the parts marked FILLER are sample text). |
 | `src/utils/api.js` | `api(path, { method, body })`: calls the Express API, returns the JSON, and throws an `Error` with the server's `{ error }` message if the request fails. Every page uses it. On a 401 (the login ended on the server) it sends a `session-ended` event, so the app forgets the user. |
 | `src/utils/orderStatus.js` | Order status names and rules (one step forward or back for staff; who can cancel when), used to decide which buttons to show. The server enforces the same rules. |
@@ -258,10 +258,12 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/utils/phone.js` | `formatPhone` ("5551110001" → "(555) 111-0001") and `phoneHref` (a `tel:` link). |
 | `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM"), `localDateString` (today, or a day counted from today, as "YYYY-MM-DD" in the browser's time zone) and `isSunday`. |
 | `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. Clears it when `api()` reports a 401, so an expired or ended session shows as logged out and pages that need a login go to the login page. Also holds `loginMessage`, a one-time note for the login page (set after a password change). |
+| `src/contexts/CartContext.jsx` | Holds `cartCount`, how many lines are in the logged-in user's cart, for the navbar's cart icon. Loaded when someone logs in; the item page and the Cart page update it from the cart each change returns. |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
+| `src/hooks/useCart.js` | Hook for reading the cart count: `{ cartCount, setCartCount }`. |
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
 | `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading, reload }`. `reload()` loads it again (the Order Queue's Refresh button). |
-| `src/components/Navbar.jsx` | Navigation bar on every page. Shows links for the user's role and highlights the current page; on phones the links fold behind a Menu button. |
+| `src/components/Navbar.jsx` | Navigation bar on every page. "Logan's Plumbing" on the left (the small elbow logo on narrow screens) links to the home page. Shows links for the user's role and highlights the current page. Logged-in users get a cart icon with the number of lines in their cart (0 included), and their name ("Hi, AdminUser ▾") opens a menu with Settings (`/profile`), My Orders and Log out; it closes on a click elsewhere or Esc. On phones and narrow windows (800px and under) the links fold behind a Menu button, the cart icon stays in the top bar, and the name is a row in the opened menu that shows or hides its items under it. |
 | `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed. Used by My Orders and the Order Queue, which also shows the customer's username, phone and language (`showCustomer`). |
 | `src/components/StaffOnly.jsx` | Wraps the staff pages: guests go to the login page, customers see "Only store staff can see the order queue.", and only employees and admins get the page (the server checks too). |
 | `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
@@ -271,7 +273,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/components/NewPasswordFields.jsx` | "New password" and "Type it again" boxes, for creating an account, resetting a password (admins) and changing your own (Profile). |
 | `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account. Esc or Cancel closes it; only its confirm button sends the request. |
 | `src/pages/` | One component per route (see "Pages" below). |
-| `src/assets/` | Images (`logo.png`). |
+| `src/assets/` | Images. `logo.svg` is the full logo (a copper pipe elbow around "LP", with the store name) on the Home page; `logo-mark.svg` is just the elbow and LP, in lighter colors for the dark navbar, shown there instead of the name on narrow screens. |
 | `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
 
 #### Pages

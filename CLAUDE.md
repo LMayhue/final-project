@@ -49,10 +49,10 @@ client/src/
   main.jsx, App.jsx    entry point and client-side routes
   pages/               one component per route
   components/          shared UI (AdminOnly / StaffOnly wrap admin and staff pages; ConfirmDialog is the one <dialog> confirmation for deactivate/delete)
-  contexts/, hooks/    auth context, useAuth, useRequireUser, useApiData (load a GET route)
+  contexts/, hooks/    auth and cart-count contexts, useAuth, useCart, useRequireUser, useApiData (load a GET route)
   utils/api.js         api(path, { method, body }): every fetch goes through it; throws Error with the server's { error } message
   utils/storeInfo.js   the store's details and Contact page text (placeholders), shared by Home, Contact and order pages
-  index.css            all styles, plain CSS (no framework); phone rules under @media (max-width: 720px)
+  index.css            all styles, plain CSS (no framework); phone rules under @media (max-width: 720px), except the navbar's at 800px
 ```
 
 The README has a guide to every file. Keep it current (see Workflow).
