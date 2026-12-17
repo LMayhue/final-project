@@ -19,19 +19,26 @@ const router = express.Router();
 // Every route here is staff-only: 401 if not logged in, 403 for customers.
 router.use(requireStaff);
 
-// GET /api/staff/orders?status=ready
+// GET /api/staff/orders?status=submitted,in_progress,ready
 // Every order, soonest pickup first, with the customer's username, phone and
-// language. ?status= is optional and filters to one status.
+// language. ?status= is optional: one status, or several separated by commas
+// (the Order Queue's "to do" view asks for the three unfinished ones).
 router.get("/", async (req, res) => {
-  const status = req.query.status || null;
-  if (status && !ORDER_STATUSES.includes(status)) {
+  // "a,b" -> ["a", "b"]; no ?status (or an empty one) -> null, meaning every
+  // status. ?status=a&status=b arrives as an array instead of text, and is refused.
+  const input = req.query.status;
+  const statuses = input === undefined || input === "" ? null : String(input).split(",");
+  const valid =
+    statuses === null ||
+    (typeof input === "string" && statuses.every((s) => ORDER_STATUSES.includes(s)));
+  if (!valid) {
     return res.status(400).json({
-      error: `Status must be one of: ${ORDER_STATUSES.join(", ")}.`,
+      error: `Status must be one or more of: ${ORDER_STATUSES.join(", ")}.`,
     });
   }
 
   try {
-    const orders = await listAllOrders(status);
+    const orders = await listAllOrders(statuses);
     res.json({ orders });
   } catch (err) {
     console.error("Staff list orders error:", err);

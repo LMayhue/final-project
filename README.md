@@ -165,7 +165,7 @@ Employees and admins only: customers get 403, guests 401.
 
 | Method and route | Who | Body | Does |
 |---|---|---|---|
-| `GET /api/staff/orders?status=` | Staff | — | `{ orders }`: every order, soonest pickup first, with `customer_username`, `customer_phone` and `customer_language`. `status` is optional. |
+| `GET /api/staff/orders?status=` | Staff | — | `{ orders }`: every order, soonest pickup first, with `customer_username`, `customer_phone` and `customer_language`. `status` is optional: one status, or several separated by commas (`?status=submitted,in_progress,ready`). An unknown status gets 400. |
 | `GET /api/staff/orders/:id` | Staff | — | `{ order }` with its `items`, the customer's contact details and `cancelled_by_username`. |
 | `PATCH /api/staff/orders/:id/status` | Staff | `{ status }` | Moves the order one step forward or back along `submitted → in_progress → ready → picked_up`. Picked-up and cancelled orders can't change. 409 if someone else changed it first. |
 | `POST /api/staff/orders/:id/cancel` | Staff | — | Cancels any order that isn't `picked_up`, including `ready` ones. Records when and by whom. |
