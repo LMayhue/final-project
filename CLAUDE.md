@@ -103,6 +103,13 @@ These rules come from the original project's design doc and apply unchanged.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Size | ⅛" | ¼" | ⅜" | ½" | ¾" | 1" | 1¼" | 1½" | 2" | 2½" | 3" | 4" | 5" (unused) | 6" |
 
+**Expert Advice board** (beyond the proposal; `docs/features_to_add.md`):
+- Anyone, guests included, can read questions and answers. Asking, answering, upvoting and reporting need a login.
+- Badges come from the author's account: employees and admins get "Store staff"; customers with account type `business` or `city` get "Verified expert". There's no separate expert flag.
+- Answers can be upvoted (once per person, not your own). Questions and answers can be reported (once per person, not your own, with an optional reason).
+- Authors can delete their own questions and answers but never edit them. Deleting a question deletes its answers.
+- Admins remove posts (reported or not): a removed post is hidden everywhere on the board but kept in the database, and can be restored. Admins can also dismiss reports and keep the post. A removed question hides its answers.
+
 **Notifications (stretch):** a customer gets SMS plus an in-site notification when they submit an order, on every status change, and on any cancellation. Staff get an in-site notification for each new order. SMS is printed to the server console, behind an interface so a real provider (e.g. Twilio) can be added later.
 
 ## Code conventions
