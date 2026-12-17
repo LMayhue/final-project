@@ -1,6 +1,6 @@
-// "New password" and "Type it again" boxes, for creating an account and for
-// resetting a password. The admin has to tell the customer the password, so
-// typing it twice catches typos. The parent page keeps both values and checks
+// "New password" and "Type it again" boxes, for creating an account,
+// resetting a password (admins) and changing your own (Profile). Typing it
+// twice catches typos. The parent page keeps both values and checks
 // them with passwordProblem() (utils/accounts.js) before sending.
 // idPrefix keeps the input ids unique if a page has more than one of these.
 function NewPasswordFields({ idPrefix, password, confirm, onPasswordChange, onConfirmChange }) {

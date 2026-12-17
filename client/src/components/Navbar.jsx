@@ -6,7 +6,7 @@ import logo from "../assets/logo.png";
 
 // Shown at the top of every page. The links depend on who's logged in:
 //   everyone:          Catalog, Contact
-//   logged-in users:   Cart, My Orders, Log out
+//   logged-in users:   Cart, My Orders, Profile, Log out
 //   employees, admins: Order Queue
 //   admins:            Accounts
 //   guests:            Log in, Register
@@ -70,6 +70,7 @@ function Navbar() {
         {isStaff && <NavLink to="/queue">Order Queue</NavLink>}
         {isAdmin && <NavLink to="/admin/accounts">Accounts</NavLink>}
         <NavLink to="/contact">Contact</NavLink>
+        {user && <NavLink to="/profile">Profile</NavLink>}
 
         {user ? (
           <>

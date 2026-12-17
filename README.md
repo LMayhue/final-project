@@ -23,7 +23,7 @@ Stretch features:
 
 | Feature | Server API | React pages |
 |---|---|---|
-| Profile editing and password change | Done | Not started |
+| Profile editing and password change | Done | Done |
 | Notifications, language management, automatic deletion of cancelled orders, catalog editor | Not started | Not started |
 
 Custom cut lengths for pipe already work in the cart and orders API.
@@ -257,7 +257,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/utils/accounts.js` | Role and account type names (`ROLES`, `ACCOUNT_TYPES` and their labels), and helpers for the admin account forms: `accountToForm`, `formToRequest`, `BLANK_ACCOUNT_FORM`, `passwordProblem` (empty, or the two boxes don't match). |
 | `src/utils/phone.js` | `formatPhone` ("5551110001" → "(555) 111-0001") and `phoneHref` (a `tel:` link). |
 | `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM"), `localDateString` (today, or a day counted from today, as "YYYY-MM-DD" in the browser's time zone) and `isSunday`. |
-| `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. Clears it when `api()` reports a 401, so an expired or ended session shows as logged out and pages that need a login go to the login page. |
+| `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. Clears it when `api()` reports a 401, so an expired or ended session shows as logged out and pages that need a login go to the login page. Also holds `loginMessage`, a one-time note for the login page (set after a password change). |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
 | `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading, reload }`. `reload()` loads it again (the Order Queue's Refresh button). |
@@ -268,7 +268,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/components/AdminOnly.jsx` | Wraps the admin pages: guests go to the login page, other roles see "Only admins can manage accounts.", and only admins get the page (the server checks too). |
 | `src/components/AccountCard.jsx` | One account as a tappable card in the admin list: username, role and account type, a Deactivated badge, phone, email and order count. |
 | `src/components/AccountFields.jsx` | The phone, email, role, account type (customers only) and language fields, shared by the New account form and the account page. |
-| `src/components/NewPasswordFields.jsx` | "New password" and "Type it again" boxes, for creating an account and resetting a password. |
+| `src/components/NewPasswordFields.jsx` | "New password" and "Type it again" boxes, for creating an account, resetting a password (admins) and changing your own (Profile). |
 | `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account. Esc or Cancel closes it; only its confirm button sends the request. |
 | `src/pages/` | One component per route (see "Pages" below). |
 | `src/assets/` | Images (`logo.png`). |
@@ -288,6 +288,7 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/orders` | `MyOrders.jsx` | Logged in (any role) | The user's own orders as cards: "Active orders" (Submitted, In Progress, Ready; soonest pickup first; Ready shows "Ready for pickup") then "Past orders" (Picked Up, Cancelled; newest first). Each card opens the order. With no orders, a link to the catalog. |
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
+| `/profile` | `Profile.jsx` | Logged in (any role) | Your own account: username, role and account type (never editable here) and when you joined. Customers edit their phone, email and language and press **Save** at the bottom; employees and admins see their details read only, since an admin manages them. **Change password** (everyone): current password, then the new one typed twice; afterwards every device is logged out, this one too, the login page says "Your password was changed. Please log in with your new password.", and logging in again returns here. |
 | `/queue` | `OrderQueue.jsx` | Employees and admins | Every order as cards with the customer's username, phone and language, grouped by pickup day: "Overdue" (unfinished orders whose pickup day has passed) first, then "Today", "Tomorrow" and later days, each with a count. Opens on orders still to do (Submitted, In Progress, Ready); the Status menu shows one status, Picked Up or Cancelled (most recent day first), or all orders, and is kept in the URL (`?view=`). Refresh reloads the list. Tapping a card opens the order page, where the status is changed. |
 | `/admin/accounts` | `AdminAccounts.jsx` | Admins | Every account as cards, sorted by username: search (username, email or phone), Role and Status (active / deactivated) filters, all kept in the URL so Back returns to the same list. "New account" button. |
 | `/admin/accounts/new` | `AdminAccountNew.jsx` | Admins | Create an account with any role: username (can't be changed later), password typed twice, phone, email, role, account type for customers, language. Opens the new account's page. |

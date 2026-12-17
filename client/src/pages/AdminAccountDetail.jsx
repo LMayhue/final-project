@@ -153,7 +153,7 @@ function DetailsSection({ account, isMe, onSaved }) {
 // For a customer who forgot their password: the admin types a new one and
 // tells them. The account is logged out on every device.
 function PasswordSection({ account, isMe }) {
-  const { setUser } = useAuth();
+  const { setUser, setLoginMessage } = useAuth();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -178,6 +178,7 @@ function PasswordSection({ account, isMe }) {
         // The server just logged this account out everywhere, this browser
         // included. Forgetting the user here sends the admin to the login
         // page, which brings them back to this page afterwards.
+        setLoginMessage("Your password was changed. Please log in with your new password.");
         setUser(null);
         return;
       }

@@ -1,15 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { api } from "../utils/api";
 
 function Login() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, loginMessage, setLoginMessage } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const location = useLocation();
+
+  // A one-time message left by another page, e.g. "Your password was
+  // changed..." (see AuthContext). This page keeps its own copy and clears
+  // the shared one, so it doesn't show again the next time /login opens.
+  const [notice] = useState(loginMessage);
+  useEffect(() => {
+    if (loginMessage) setLoginMessage("");
+  }, [loginMessage, setLoginMessage]);
 
   // The page to go back to after logging in. Links to /login pass it as
   // navigation state, e.g. <Link to="/login" state={{ from: "/items/4" }}>,
@@ -49,6 +57,7 @@ function Login() {
   return (
     <div className="form-page">
       <h2>Login</h2>
+      {notice && !error && <p className="success-message">{notice}</p>}
       {error && <p className="error-message">{error}</p>}
       <form onSubmit={handleSubmit}>
         <div className="form-group">

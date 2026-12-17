@@ -6,6 +6,9 @@ export const AuthContext = createContext();
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // A message for the login page to show once, e.g. after a password change
+  // logs the user out. Login shows it and then clears it.
+  const [loginMessage, setLoginMessage] = useState("");
 
   // When the app first loads, ask the server who is logged in (from the
   // session cookie). user stays null for a guest, or if the request fails.
@@ -32,6 +35,8 @@ export function AuthProvider({ children }) {
     user,
     setUser,
     loading,
+    loginMessage,
+    setLoginMessage,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
