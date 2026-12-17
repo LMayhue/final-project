@@ -8,8 +8,15 @@ import {
 } from "../models/users.js";
 import { normalizePhone } from "../utils/phone.js";
 import { isPasswordTooLong } from "../utils/passwords.js";
+import { checkEmail } from "../utils/accountFields.js";
 
 const router = express.Router();
+
+// True for a string, or for a field that wasn't sent (the "required" checks
+// catch that case with their own message). False for numbers, objects, etc.
+function isTextOrMissing(value) {
+  return value === undefined || value === null || typeof value === "string";
+}
 
 // Session cookie settings. maxAge matches sessions.expires_at (7 days).
 // httpOnly: JavaScript in the page can't read the cookie.
@@ -45,9 +52,18 @@ async function logIn(res, userId) {
 // Usernames are unique ignoring case; emails are optional and may be shared.
 // Passwords are case-sensitive, may contain any characters, and are never trimmed.
 router.post("/register", async (req, res) => {
+  // Check the types first: calling .trim() on a number would throw, and a
+  // throw in an async route crashes the whole server in Express 4.
+  if (!isTextOrMissing(req.body.username)) {
+    return res.status(400).json({ error: "Username must be text." });
+  }
+  const email = checkEmail(req.body.email); // optional
+  if (email.error) {
+    return res.status(400).json({ error: email.error });
+  }
+
   const username = (req.body.username || "").trim();
   const password = typeof req.body.password === "string" ? req.body.password : "";
-  const email = (req.body.email || "").trim() || null; // optional
   const phoneInput = req.body.phone || "";
 
   if (!username || !password || !phoneInput) {
@@ -74,7 +90,7 @@ router.post("/register", async (req, res) => {
       return res.status(400).json({ error: "Username is already taken." });
     }
 
-    const user = await createCustomer({ username, email, phone, password });
+    const user = await createCustomer({ username, email: email.value, phone, password });
     await logIn(res, user.id);
 
     res.status(201).json({ user: publicUser(user) });
@@ -91,6 +107,9 @@ router.post("/register", async (req, res) => {
 // POST /api/auth/login
 // Logs in a user by verifying credentials and setting a session cookie.
 router.post("/login", async (req, res) => {
+  if (!isTextOrMissing(req.body.username)) {
+    return res.status(400).json({ error: "Username must be text." });
+  }
   const username = (req.body.username || "").trim();
   const password = typeof req.body.password === "string" ? req.body.password : "";
 
