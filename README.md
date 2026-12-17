@@ -26,6 +26,12 @@ Stretch features:
 | Profile editing and password change | Done | Done |
 | Notifications, language management, automatic deletion of cancelled orders, catalog editor | Not started | Not started |
 
+Beyond the proposal:
+
+| Feature | Server API | React pages |
+|---|---|---|
+| Expert Advice board: questions, answers, upvotes, reports, admin removal | Done | Not started |
+
 Custom cut lengths for pipe already work in the cart and orders API.
 
 ## Setup
@@ -201,6 +207,17 @@ A board where users ask questions and others answer them. Anyone can read it; ev
 | `DELETE /api/answers/:id/vote` | Logged in | — | Takes back your upvote. Returns `{ upvotes, upvoted_by_me: false }`. |
 | `POST /api/answers/:id/report` | Logged in | `{ reason? }` | Reports an answer, with the same rules as reporting a question. |
 
+### Admin reports (`/api/admin/reports`)
+
+Admins handle reported posts. Removing a post hides it from the board but keeps it in the database, so it can be restored. In the routes below, `:type` is `questions` or `answers`.
+
+| Route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/admin/reports?view=open` | Admin | — | `{ posts }` with reports still waiting, newest report first. Each post has `type` (`question` / `answer`), `id`, `question_id`, `question_title`, `body`, `author_username`, `open_report_count` and the `reasons` given. `view=removed` lists removed posts instead. |
+| `POST /api/admin/reports/:type/:id/remove` | Admin | — | Hides the post and resolves its waiting reports. Works on any post, reported or not. Already removed → 400. |
+| `POST /api/admin/reports/:type/:id/restore` | Admin | — | Puts a removed post back on the board. Not removed → 400. |
+| `POST /api/admin/reports/:type/:id/dismiss` | Admin | — | Dismisses the post's waiting reports and keeps it on the board. Returns `{ dismissed }` (how many). None waiting → 400. |
+
 ## Project files
 
 ### Root
@@ -245,6 +262,7 @@ A board where users ask questions and others answer them. Anyone can read it; ev
 | `controllers/staffOrders.js` | `/api/staff/orders` routes (employees and admins only): every order with customer details, change status one step at a time, cancel by the staff rules. See "API reference". |
 | `controllers/questions.js` | `/api/questions` routes for the Expert Advice board: list and read questions (public), and ask, delete your own, answer and report (logged in). See "API reference". |
 | `controllers/answers.js` | `/api/answers` routes (logged in): delete your own answer, upvote or take back an upvote, report. See "API reference". |
+| `controllers/adminReports.js` | `/api/admin/reports` routes (admins only): list reported or removed posts, and remove, restore or dismiss the reports on one. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
@@ -332,3 +350,4 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
   Each router checks one set of permissions and cancel rules, so customer and staff rules can't get mixed up.
 - **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), and `GET /api/languages` (the language menu for account forms).
 - **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006). This wasn't in the proposal.
+- **Expert Advice board.** A question-and-answer board (migration 008, `/api/questions`, `/api/answers`, `/api/admin/reports`) wasn't in the proposal. Answers from business and city accounts get a "Verified expert" badge, and answers from staff get "Store staff". Answers can be upvoted, questions and answers can be reported, and admins can remove reported posts.
