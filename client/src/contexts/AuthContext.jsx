@@ -1,4 +1,5 @@
 import { createContext, useState, useEffect } from "react";
+import { SESSION_ENDED } from "../utils/api";
 
 export const AuthContext = createContext();
 
@@ -15,6 +16,17 @@ export function AuthProvider({ children }) {
         setLoading(false);
       })
       .catch(() => setLoading(false));
+  }, []);
+
+  // When any API call gets a 401 (see utils/api.js), the login has ended on
+  // the server, so forget the user here too.
+  useEffect(() => {
+    function handleSessionEnded() {
+      setUser(null);
+    }
+    window.addEventListener(SESSION_ENDED, handleSessionEnded);
+    // Stop listening if this component is ever removed.
+    return () => window.removeEventListener(SESSION_ENDED, handleSessionEnded);
   }, []);
 
   const value = {

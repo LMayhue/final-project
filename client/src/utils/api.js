@@ -7,6 +7,13 @@
 // Returns the response's JSON. If the request fails, it throws an Error whose
 // message is the server's { error } text (or a general message), and whose
 // status is the HTTP status code (0 if the server couldn't be reached).
+//
+// A 401 means the server no longer sees a login: the session expired, or an
+// admin reset the password or deactivated the account. api() then sends the
+// SESSION_ENDED event, and AuthContext forgets the user, so the navbar
+// updates and pages that need a login go to the login page.
+export const SESSION_ENDED = "session-ended";
+
 export async function api(path, { method = "GET", body } = {}) {
   const options = { method };
   if (body !== undefined) {
@@ -27,6 +34,9 @@ export async function api(path, { method = "GET", body } = {}) {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
+    if (res.status === 401) {
+      window.dispatchEvent(new Event(SESSION_ENDED));
+    }
     const err = new Error(data.error || "Something went wrong. Please try again.");
     err.status = res.status;
     throw err;
