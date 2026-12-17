@@ -196,6 +196,10 @@ A board where users ask questions and others answer them. Anyone can read it; ev
 | `DELETE /api/questions/:id` | The author | — | Deletes your own question for good, with its answers. Someone else's → 403. Returns `{ deleted: true }`. |
 | `POST /api/questions/:id/answers` | Logged in | `{ body }` | Answers a question. Returns 201 `{ answer: { id } }`. |
 | `POST /api/questions/:id/report` | Logged in | `{ reason? }` | Reports a question to the admins. Not your own (400), and once per person (409). Returns 201. |
+| `DELETE /api/answers/:id` | The author | — | Deletes your own answer for good. Someone else's → 403. |
+| `POST /api/answers/:id/vote` | Logged in | — | Upvotes an answer (again changes nothing). Not your own (400). Returns `{ upvotes, upvoted_by_me: true }`. |
+| `DELETE /api/answers/:id/vote` | Logged in | — | Takes back your upvote. Returns `{ upvotes, upvoted_by_me: false }`. |
+| `POST /api/answers/:id/report` | Logged in | `{ reason? }` | Reports an answer, with the same rules as reporting a question. |
 
 ## Project files
 
@@ -240,6 +244,7 @@ A board where users ask questions and others answer them. Anyone can read it; ev
 | `controllers/orders.js` | `/api/orders` routes for the logged-in user's own orders (any role; guests get 401): pickup window, place an order, list and view their orders, cancel by the customer rules. Checks the pickup date and ownership. See "API reference". |
 | `controllers/staffOrders.js` | `/api/staff/orders` routes (employees and admins only): every order with customer details, change status one step at a time, cancel by the staff rules. See "API reference". |
 | `controllers/questions.js` | `/api/questions` routes for the Expert Advice board: list and read questions (public), and ask, delete your own, answer and report (logged in). See "API reference". |
+| `controllers/answers.js` | `/api/answers` routes (logged in): delete your own answer, upvote or take back an upvote, report. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
