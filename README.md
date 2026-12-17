@@ -184,6 +184,19 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `POST /api/admin/users/:id/reactivate` | Admin | — | Lets a deactivated account log in again. Returns `{ user }`. |
 | `DELETE /api/admin/users/:id` | Admin | `{ confirm: true }` | Deletes the account with all its orders, cart, sessions and Expert Advice posts. Can't be undone. Refused without `confirm: true` and for your own account. Returns `{ message, deleted_orders }`. |
 
+### Expert Advice (`/api/questions`, `/api/answers`)
+
+A board where users ask questions and others answer them. Anyone can read it; everything else needs a login. Each question and answer has an `author_badge`, worked out from the author's account: `"staff"` for employees and admins, `"expert"` for customers whose account type an admin set to business or city, and `null` for personal accounts. Posts an admin removed don't appear, and their routes answer 404 as if they didn't exist (a removed question hides its answers too). Titles are at most 150 characters, question details and answers at most 2,000, and report reasons at most 300.
+
+| Route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/questions` | Everyone | — | `{ questions }`, newest first: `id, title, created_at, author_username, author_badge, answer_count`. |
+| `GET /api/questions/:id` | Everyone | — | `{ question }` with `body`, `is_mine`, `reported_by_me` and its `answers`, most upvoted first, each with `upvotes`, `is_mine`, `upvoted_by_me`, `reported_by_me`. For guests the `_mine` / `_by_me` fields are `false`. |
+| `POST /api/questions` | Logged in | `{ title, body }` | Asks a question. Both are trimmed and required. Returns 201 `{ question: { id } }`. |
+| `DELETE /api/questions/:id` | The author | — | Deletes your own question for good, with its answers. Someone else's → 403. Returns `{ deleted: true }`. |
+| `POST /api/questions/:id/answers` | Logged in | `{ body }` | Answers a question. Returns 201 `{ answer: { id } }`. |
+| `POST /api/questions/:id/report` | Logged in | `{ reason? }` | Reports a question to the admins. Not your own (400), and once per person (409). Returns 201. |
+
 ## Project files
 
 ### Root
@@ -226,6 +239,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes for the logged-in user's own orders (any role; guests get 401): pickup window, place an order, list and view their orders, cancel by the customer rules. Checks the pickup date and ownership. See "API reference". |
 | `controllers/staffOrders.js` | `/api/staff/orders` routes (employees and admins only): every order with customer details, change status one step at a time, cancel by the staff rules. See "API reference". |
+| `controllers/questions.js` | `/api/questions` routes for the Expert Advice board: list and read questions (public), and ask, delete your own, answer and report (logged in). See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |

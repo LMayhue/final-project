@@ -18,6 +18,7 @@ import staffOrdersController from "./controllers/staffOrders.js";
 import languagesController from "./controllers/languages.js";
 import adminUsersController from "./controllers/adminUsers.js";
 import profileController from "./controllers/profile.js";
+import questionsController from "./controllers/questions.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,6 +48,7 @@ app.use("/api/staff/orders", staffOrdersController);
 app.use("/api/languages", languagesController);
 app.use("/api/admin/users", adminUsersController);
 app.use("/api/profile", profileController);
+app.use("/api/questions", questionsController);
 
 // Any other /api URL is a JSON 404, not the React page.
 app.use("/api", apiNotFound);
