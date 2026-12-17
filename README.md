@@ -250,7 +250,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `vite.config.js` | Vite configuration. |
 | `src/main.jsx` | React entry point; wraps the app in the router and auth provider. |
 | `src/App.jsx` | Root component; defines the client-side routes (see "Pages" below). |
-| `src/index.css` | All the styles, in one plain CSS file. `@media (max-width: 720px)` rules adjust the layout for phones. |
+| `src/index.css` | All the styles, in one plain CSS file. The copper and slate color scheme, the corner sizes and the heading font are CSS variables in the `:root` block at the top, so every color is set in one place. `@media (max-width: 720px)` rules adjust the layout for phones. |
 | `src/utils/storeInfo.js` | The store's name, address, phone, email, hours and the Contact page text, shared by the Home, Contact and order pages. **Placeholders**: replace them with the real details (the parts marked FILLER are sample text). |
 | `src/utils/api.js` | `api(path, { method, body })`: calls the Express API, returns the JSON, and throws an `Error` with the server's `{ error }` message if the request fails. Every page uses it. On a 401 (the login ended on the server) it sends a `session-ended` event, so the app forgets the user. |
 | `src/utils/orderStatus.js` | Order status names and rules (one step forward or back for staff; who can cancel when), used to decide which buttons to show. The server enforces the same rules. |

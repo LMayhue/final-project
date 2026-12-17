@@ -1,6 +1,53 @@
 /* All of the app's styles, in plain CSS. Phone layouts are in the
    @media (max-width: 720px) blocks next to the rules they change. */
 
+/* Color scheme: copper and slate. Every color in this file comes from these
+   variables, so changing the scheme means changing only this block. */
+:root {
+  /* Slate: the navbar and headings */
+  --slate: #2f3e46;
+  --slate-tint: #e3e8ea;
+  --nav-muted: #c3ccd0;
+  --nav-divider: #4a5961;
+  --on-dark: #ffffff;
+
+  /* Copper: buttons, links and the current status */
+  --accent: #b5651d;
+  --accent-dark: #8f4c12;
+  --accent-tint: #f8ece0;
+  --accent-on-dark: #e8a86a;
+
+  /* Page, cards and text */
+  --page-bg: #f6f1ea;
+  --card: #fffdf9;
+  --border: #e4d8c8;
+  --divider: #efe6da;
+  --input-border: #cfc2b1;
+  --text: #2f2a26;
+  --text-soft: #574c43;
+  --text-muted: #7a6d62;
+  --neutral-tint: #ece4d9;
+
+  /* Messages and statuses */
+  --danger: #b3362f;
+  --danger-dark: #93281f;
+  --danger-text: #8f2722;
+  --danger-tint: #f8e3e0;
+  --success-text: #3d6b3f;
+  --success-tint: #e4eedf;
+  --info-text: #2f5d73;
+  --info-tint: #e3eef2;
+  --employee-tint: #f5e6c8;
+  --employee-text: #7a5208;
+  --admin-tint: #e6e1ee;
+  --admin-text: #4f3d6e;
+
+  /* Shapes and type */
+  --radius: 8px;
+  --radius-card: 10px;
+  --font-heading: Georgia, "Times New Roman", serif;
+}
+
 /* Base styles */
 
 * {
@@ -11,9 +58,15 @@
 
 body {
   font-family: system-ui, -apple-system, sans-serif;
-  background-color: #f5f5f5;
-  color: #333;
+  background-color: var(--page-bg);
+  color: var(--text);
   line-height: 1.6;
+}
+
+/* Links in copper instead of the browser's default blue. The navbar, cards
+   and link lists set their own colors. */
+a {
+  color: var(--accent-dark);
 }
 
 .container {
@@ -27,8 +80,9 @@ body {
    Phone screens (the @media rule below): logo and a "Menu" button; the links
    appear as a list under them only while the menu is open. */
 .navbar {
-  background-color: #333;
-  color: #fff;
+  background-color: var(--slate);
+  border-bottom: 3px solid var(--accent);
+  color: var(--on-dark);
   padding: 0.75rem 2rem;
   display: flex;
   justify-content: space-between;
@@ -52,7 +106,7 @@ body {
 }
 
 .navbar a {
-  color: #fff;
+  color: var(--on-dark);
   text-decoration: none;
 }
 
@@ -70,7 +124,7 @@ body {
 /* The link for the page you're currently on (NavLink adds the "active" class). */
 .navbar-links a.active {
   font-weight: bold;
-  border-bottom: 2px solid #4a90d9;
+  border-bottom: 2px solid var(--accent-on-dark);
   padding-bottom: 2px;
 }
 
@@ -79,15 +133,15 @@ body {
 }
 
 .navbar-user {
-  color: #ccc;
+  color: var(--nav-muted);
 }
 
 /* Only shown on phone screens. */
 .navbar-menu-button {
   display: none;
   background-color: transparent;
-  color: #fff;
-  border: 1px solid #fff;
+  color: var(--on-dark);
+  border: 1px solid var(--on-dark);
 }
 
 @media (max-width: 720px) {
@@ -118,12 +172,12 @@ body {
   .navbar-links.open a,
   .navbar-links.open .navbar-user {
     padding: 0.75rem 0.25rem;
-    border-top: 1px solid #555;
+    border-top: 1px solid var(--nav-divider);
   }
 
   .navbar-links.open a.active {
     border-bottom: none;
-    color: #9cc6f0;
+    color: var(--accent-on-dark);
   }
 
   .navbar-links.open .btn-logout {
@@ -135,33 +189,33 @@ body {
 .btn {
   padding: 0.5rem 1rem;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius);
   cursor: pointer;
   font-size: 1rem;
 }
 
 .btn-primary {
-  background-color: #4a90d9;
-  color: #fff;
+  background-color: var(--accent);
+  color: var(--on-dark);
 }
 
 .btn-primary:hover {
-  background-color: #357abd;
+  background-color: var(--accent-dark);
 }
 
 .btn-danger {
-  background-color: #d9534f;
-  color: #fff;
+  background-color: var(--danger);
+  color: var(--on-dark);
 }
 
 .btn-danger:hover {
-  background-color: #c9302c;
+  background-color: var(--danger-dark);
 }
 
 .btn-logout {
   background-color: transparent;
-  color: #fff;
-  border: 1px solid #fff;
+  color: var(--on-dark);
+  border: 1px solid var(--on-dark);
 }
 
 .btn-logout:hover {
@@ -189,9 +243,20 @@ body {
 .form-group select {
   width: 100%;
   padding: 0.5rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background-color: var(--card);
+  color: var(--text);
   font-size: 1rem;
+}
+
+/* A copper outline on the field you're typing in. */
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
 }
 
 /* Links styled as buttons (Home page actions) */
@@ -202,13 +267,13 @@ a.btn {
 }
 
 .btn-secondary {
-  background-color: #fff;
-  color: #357abd;
-  border: 1px solid #4a90d9;
+  background-color: var(--card);
+  color: var(--accent-dark);
+  border: 1px solid var(--accent);
 }
 
 .btn-secondary:hover {
-  background-color: #f0f6fd;
+  background-color: var(--accent-tint);
 }
 
 .btn-large {
@@ -234,7 +299,7 @@ a.btn {
 }
 
 .home-tagline {
-  color: #555;
+  color: var(--text-soft);
 }
 
 /* The main buttons: in a row on wide screens, stacked full-width on phones. */
@@ -271,9 +336,9 @@ a.btn {
 }
 
 .home-section {
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   padding: 1rem 1.25rem;
   margin-bottom: 1rem;
 }
@@ -303,7 +368,7 @@ a.btn {
 }
 
 .store-details a {
-  color: #357abd;
+  color: var(--accent-dark);
 }
 
 .store-hours th {
@@ -360,30 +425,42 @@ a.btn {
 
 /* Messages */
 .error-message {
-  color: #d9534f;
-  background-color: #fdf2f2;
+  color: var(--danger);
+  background-color: var(--danger-tint);
   padding: 0.75rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   margin-bottom: 1rem;
 }
 
 .info-message {
-  color: #31708f;
-  background-color: #d9edf7;
+  color: var(--info-text);
+  background-color: var(--info-tint);
   padding: 0.75rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   margin-bottom: 1rem;
 }
 
 .success-message {
-  color: #2d6a33;
-  background-color: #e6f4e7;
+  color: var(--success-text);
+  background-color: var(--success-tint);
   padding: 0.75rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   margin-bottom: 1rem;
 }
 
 /* Page headings and small helpers */
+/* Serif headings in slate, the scheme's "classic" touch. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  color: var(--slate);
+  font-weight: 700;
+  /* Georgia's numbers dip below the line by default ("Order #12");
+     lining numbers line up with the letters. */
+  font-variant-numeric: lining-nums;
+}
+
 h2 {
   margin-bottom: 1rem;
 }
@@ -393,48 +470,48 @@ h2 {
 }
 
 .hint {
-  color: #777;
+  color: var(--text-muted);
   font-size: 0.9rem;
 }
 
 /* "Catalog › Fittings" links above a page's heading. */
 .breadcrumbs {
   font-size: 0.9rem;
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 0.5rem;
 }
 
 .breadcrumbs a {
-  color: #357abd;
+  color: var(--accent-dark);
 }
 
 /* A list of links shown as tappable rows (catalog categories and items). */
 .link-list {
   list-style: none;
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
 .link-list li + li {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--divider);
 }
 
 .link-list a {
   display: block;
   padding: 0.85rem 1rem;
-  color: #333;
+  color: var(--text);
   text-decoration: none;
 }
 
 .link-list a::after {
   content: "›";
   float: right;
-  color: #999;
+  color: var(--text-muted);
 }
 
 .link-list a:hover {
-  background-color: #f0f6fd;
+  background-color: var(--accent-tint);
 }
 
 /* Item page: picture on the left, add-to-cart form on the right; on phones
@@ -455,16 +532,16 @@ h2 {
   width: 240px;
   height: 240px;
   object-fit: contain; /* show the whole picture, never stretched */
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
 .item-image-missing {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #888;
+  color: var(--text-muted);
   font-size: 0.95rem;
 }
 
@@ -485,9 +562,9 @@ h2 {
 }
 
 .add-to-cart {
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   padding: 1rem;
 }
 
@@ -505,13 +582,13 @@ h2 {
 /* A button that looks like a red text link (Remove, Empty cart). */
 .btn-link-danger {
   background: none;
-  color: #c9302c;
+  color: var(--danger-dark);
   padding: 0.25rem 0.5rem;
   text-decoration: underline;
 }
 
 .btn-link-danger:hover {
-  color: #a02622;
+  color: var(--danger-text);
 }
 
 .btn:disabled {
@@ -523,9 +600,9 @@ h2 {
    right; on phones the controls wrap under the details. */
 .cart-lines {
   list-style: none;
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
 .cart-line {
@@ -538,11 +615,11 @@ h2 {
 }
 
 .cart-line + .cart-line {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--divider);
 }
 
 .cart-line.unavailable {
-  background-color: #fdf2f2;
+  background-color: var(--danger-tint);
 }
 
 .cart-line-details {
@@ -552,12 +629,12 @@ h2 {
 }
 
 .cart-line-name {
-  color: #333;
+  color: var(--text);
   font-weight: 600;
 }
 
 .cart-line-warning {
-  color: #c9302c;
+  color: var(--danger-dark);
   font-size: 0.9rem;
 }
 
@@ -577,8 +654,8 @@ h2 {
 .cart-line-quantity input {
   width: 5.5rem;
   padding: 0.4rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
   font-size: 1rem;
 }
 
@@ -589,9 +666,9 @@ h2 {
 
 /* Checkout form under the cart */
 .checkout {
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   padding: 1rem 1.25rem;
 }
 
@@ -641,17 +718,17 @@ h2 {
   flex-direction: column;
   gap: 0.2rem;
   padding: 0.85rem 1rem;
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  color: #333;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text);
   text-decoration: none;
 }
 
 .order-card:hover,
 .account-card:hover {
-  border-color: #4a90d9;
-  background-color: #f0f6fd;
+  border-color: var(--accent);
+  background-color: var(--accent-tint);
 }
 
 .order-card-top,
@@ -669,33 +746,33 @@ h2 {
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
-  background-color: #e9ecef;
-  color: #555;
+  background-color: var(--neutral-tint);
+  color: var(--text-soft);
 }
 
 .status-badge-in_progress {
-  background-color: #dbe9f8;
-  color: #285f9c;
+  background-color: var(--slate-tint);
+  color: var(--slate);
 }
 
 .status-badge-ready {
-  background-color: #4a90d9;
-  color: #fff;
+  background-color: var(--accent);
+  color: var(--on-dark);
 }
 
 .status-badge-picked_up {
-  background-color: #dcefdd;
-  color: #2d6a33;
+  background-color: var(--success-tint);
+  color: var(--success-text);
 }
 
 .status-badge-cancelled {
-  background-color: #f8dcdb;
-  color: #a12622;
+  background-color: var(--danger-tint);
+  color: var(--danger-text);
 }
 
 /* Order detail */
 /* Submitted → In Progress → Ready → Picked Up. Steps already passed are
-   green, the current one blue; on phones they stack. */
+   green, the current one copper; on phones they stack. */
 .status-steps {
   list-style: none;
   display: flex;
@@ -707,8 +784,8 @@ h2 {
   flex: 1;
   text-align: center;
   padding: 0.6rem 0.25rem;
-  background-color: #e9ecef;
-  color: #666;
+  background-color: var(--neutral-tint);
+  color: var(--text-muted);
   font-size: 0.95rem;
   counter-increment: step;
 }
@@ -718,25 +795,25 @@ h2 {
 }
 
 .status-step + .status-step {
-  border-left: 2px solid #f5f5f5;
+  border-left: 2px solid var(--page-bg);
 }
 
 .status-step:first-child {
-  border-radius: 6px 0 0 6px;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
 }
 
 .status-step:last-child {
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
 }
 
 .status-step.done {
-  background-color: #dcefdd;
-  color: #2d6a33;
+  background-color: var(--success-tint);
+  color: var(--success-text);
 }
 
 .status-step.current {
-  background-color: #4a90d9;
-  color: #fff;
+  background-color: var(--accent);
+  color: var(--on-dark);
   font-weight: 600;
 }
 
@@ -755,7 +832,7 @@ h2 {
 
   .status-step + .status-step {
     border-left: none;
-    border-top: 2px solid #f5f5f5;
+    border-top: 2px solid var(--page-bg);
   }
 }
 
@@ -772,7 +849,7 @@ h2 {
 .order-facts dt,
 .account-facts dt {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .order-facts dd,
@@ -781,15 +858,15 @@ h2 {
 }
 
 .order-facts a {
-  color: #357abd;
+  color: var(--accent-dark);
 }
 
 /* White boxes for the parts of a page (the account page's forms use them too). */
 .order-section,
 .account-section {
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   padding: 1rem 1.25rem;
   margin-bottom: 1rem;
 }
@@ -810,7 +887,7 @@ h2 {
 }
 
 .order-lines li + li {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--divider);
 }
 
 .order-line-quantity {
@@ -831,7 +908,7 @@ h2 {
 }
 
 .order-actions a {
-  color: #357abd;
+  color: var(--accent-dark);
 }
 
 /* "Mark as picked up?" / "Cancel this order?" with their two buttons. */
@@ -869,9 +946,9 @@ h2 {
   gap: 0 1rem;
   padding: 1rem 1rem 0;
   margin-bottom: 1rem;
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
 .account-filters .form-group {
@@ -911,18 +988,18 @@ h2 {
 }
 
 .role-badge-employee {
-  background-color: #fdf0d5;
-  color: #845400;
+  background-color: var(--employee-tint);
+  color: var(--employee-text);
 }
 
 .role-badge-admin {
-  background-color: #ece3f7;
-  color: #5b3a8c;
+  background-color: var(--admin-tint);
+  color: var(--admin-text);
 }
 
 .badge-deactivated {
-  background-color: #f8dcdb;
-  color: #a12622;
+  background-color: var(--danger-tint);
+  color: var(--danger-text);
 }
 
 /* Admin accounts: the account page and the New account page */
@@ -972,7 +1049,9 @@ h2 {
   max-width: 26rem;
   padding: 1.25rem 1.5rem;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-card);
+  background-color: var(--card);
+  color: var(--text);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
 }
 
@@ -1039,7 +1118,7 @@ h2 {
 
 /* Orders that should already have been picked up stand out. */
 .queue-day-overdue h3 {
-  color: #a12622;
+  color: var(--danger-text);
 }
 
 @media (max-width: 720px) {
