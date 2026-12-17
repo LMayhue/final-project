@@ -105,7 +105,7 @@ router.post("/password", async (req, res) => {
   if (isPasswordTooLong(new_password)) {
     return res
       .status(400)
-      .json({ error: "Password is too long (72 characters at most)." });
+      .json({ error: "Password is too long." });
   }
 
   try {

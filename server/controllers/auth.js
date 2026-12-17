@@ -76,7 +76,7 @@ router.post("/register", async (req, res) => {
   if (isPasswordTooLong(password)) {
     return res
       .status(400)
-      .json({ error: "Password is too long (72 characters at most)." });
+      .json({ error: "Password is too long." });
   }
 
   const phone = normalizePhone(phoneInput);
