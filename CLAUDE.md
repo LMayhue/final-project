@@ -40,6 +40,7 @@ server/
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
   controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/...; the Expert Advice board: /api/discussion, /api/discussion/answers, /api/admin/discussion/reports)
   models/              all SQL lives here; controllers call model functions
+  jobs/                work the server runs on a timer: cancelledOrderCleanup.js (deletes orders cancelled 2+ days ago, at startup and hourly)
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
   utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules), orderRules.js (cancel rules)
   test-data/           optional test data run by hand, not migrations: catalog.sql (loaded by server/load-catalog.js, `npm run load-test-data`), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
@@ -88,7 +89,7 @@ These rules come from the original project's design doc and apply unchanged.
 - If an admin hides an item or variant that's already in a cart, the line stays in the cart marked unavailable, and the order is refused until it's removed.
 - Customers can't edit an order after submitting it. Orders can have free-text notes, at most 500 characters.
 - Statuses: `Submitted → In Progress → Ready → Picked Up`, plus `Cancelled`. Staff move an order **one step forward or one step back** (back is for undoing a mistake). Nothing moves out of `Picked Up` or `Cancelled`. Customers can cancel only while an order is `Submitted` or `In Progress`. Staff can cancel at any status except `Picked Up`.
-- Cancelled orders stay visible and are deleted automatically 48 hours after cancellation (stretch).
+- Cancelled orders stay visible and are deleted automatically 2 days after cancellation (stretch, built: `server/jobs/cancelledOrderCleanup.js` runs at startup and hourly; orders carry `deletes_at`, shown on the order page and cards).
 - Customers see only their own orders. Employees and admins see all orders, including the customer's phone and language.
 
 **Pickup dates** (date only, server's local time zone; **always validated on the server**, even though the client also limits the date input):

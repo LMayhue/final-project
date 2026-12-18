@@ -14,10 +14,18 @@ export const ORDER_STATUSES = [
 // its own route and rules.
 export const STATUS_FLOW = ["submitted", "in_progress", "ready", "picked_up"];
 
-// The columns every order list shows. line_count is how many lines the order has.
+// How long a cancelled order is kept before it's deleted for good (by
+// deleteExpiredCancelledOrders, which server/jobs/cancelledOrderCleanup.js
+// runs every hour). It's a fixed piece of SQL, never anything from a request.
+const CANCELLED_ORDER_LIFETIME = "INTERVAL '2 days'";
+
+// The columns every order list shows. line_count is how many lines the order
+// has. deletes_at is when a cancelled order will be deleted (NULL for any
+// other order, since NULL + an interval is NULL).
 const ORDER_SUMMARY_COLUMNS = `
   orders.id, orders.status, orders.pickup_date, orders.notes,
   orders.created_at, orders.updated_at, orders.cancelled_at,
+  orders.cancelled_at + ${CANCELLED_ORDER_LIFETIME} AS deletes_at,
   (SELECT COUNT(*)::INTEGER FROM order_items WHERE order_items.order_id = orders.id) AS line_count`;
 
 // One customer's own orders, newest first. status is optional: null means all.
@@ -96,10 +104,24 @@ export async function cancelOrder(orderId, fromStatus, cancelledByUserId) {
     `UPDATE orders
      SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = $3, updated_at = NOW()
      WHERE id = $1 AND status = $2
-     RETURNING id, status, cancelled_at, updated_at`,
+     RETURNING id, status, cancelled_at, cancelled_at + ${CANCELLED_ORDER_LIFETIME} AS deletes_at,
+               updated_at`,
     [orderId, fromStatus, cancelledByUserId]
   );
   return result.rows[0] || null;
+}
+
+// Deletes every cancelled order that was cancelled more than 2 days ago.
+// Its order_items (and any notifications about it) go with it, through
+// ON DELETE CASCADE. Returns the ids of the deleted orders.
+export async function deleteExpiredCancelledOrders() {
+  const result = await pool.query(
+    `DELETE FROM orders
+     WHERE status = 'cancelled'
+       AND cancelled_at <= NOW() - ${CANCELLED_ORDER_LIFETIME}
+     RETURNING id`
+  );
+  return result.rows.map((row) => row.id);
 }
 
 // The lines of an order, in the order they were added to the cart.

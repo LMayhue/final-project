@@ -24,7 +24,8 @@ Stretch features:
 | Feature | Server API | React pages |
 |---|---|---|
 | Profile editing and password change | Done | Done |
-| Notifications, language management, automatic deletion of cancelled orders, catalog editor | Not started | Not started |
+| Automatic deletion of cancelled orders 2 days after cancelling | Done | Done (the order page and cards say when) |
+| Notifications, language management, catalog editor | Not started | Not started |
 
 Beyond the proposal:
 
@@ -156,7 +157,7 @@ Each logged-in user (any role) has their own cart. Every route returns the whole
 | `DELETE /api/cart` | Logged in | — | Empties the cart |
 
 ### Orders (`/api/orders`)
-The logged-in user's **own** orders. Every role (customer, employee, admin) uses these routes the same way; staff work on everyone's orders through `/api/staff/orders` below. Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time.
+The logged-in user's **own** orders. Every role (customer, employee, admin) uses these routes the same way; staff work on everyone's orders through `/api/staff/orders` below. Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time. Every order includes `deletes_at`: for a cancelled order, when it will be deleted for good (2 days after `cancelled_at`; see `server/jobs/cancelledOrderCleanup.js`), and `null` for any other order. The staff routes include it too.
 
 | Method and route | Who | Body | Does |
 |---|---|---|---|
@@ -239,7 +240,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 ### Server (`server/`)
 | File | Contents |
 |---|---|
-| `server.js` | Creates the Express app, adds middleware, mounts the API routes, and serves the Handlebars page that loads React. |
+| `server.js` | Creates the Express app, adds middleware, mounts the API routes, serves the Handlebars page that loads React, and starts the hourly cleanup of cancelled orders (`jobs/cancelledOrderCleanup.js`). |
 | `db/connection.js` | PostgreSQL connection pool. `DATE` columns come back as plain `"YYYY-MM-DD"` strings so they never shift by a day. |
 | `migrate.js` | Migration runner. Applies each new `.sql` file in `migrations/` once, in order, and records it in a `schema_migrations` table. |
 | `load-catalog.js` | Optional script (`npm run load-test-data`) that runs `test-data/catalog.sql` against the database in `.env`, in one transaction. |
@@ -268,7 +269,8 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
 | `models/board.js` | Expert Advice queries: questions, answers, upvotes and reports, plus the admin functions (`listPostsForAdmin`, `removePost` which also resolves the post's reports in one transaction, `restorePost`, `dismissReports`). Each author's badge is worked out in SQL from their role and account type. Removed posts are left out of everything except the admin functions. |
-| `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read). |
+| `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read); `deleteExpiredCancelledOrders` (deletes orders cancelled more than 2 days ago, with their lines). Every order it returns has `deletes_at`, worked out in SQL from one `CANCELLED_ORDER_LIFETIME` interval. |
+| `jobs/cancelledOrderCleanup.js` | The 2-day cleanup of cancelled orders. `startCancelledOrderCleanup()` (called by `server.js`) runs `cleanUpCancelledOrders()` once at startup and then every hour; it logs which orders it deleted, and logs a database error instead of crashing the server. |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
 | `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
@@ -304,7 +306,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
 | `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading, reload }`. `reload()` loads it again (the Order Queue's Refresh button). |
 | `src/components/Navbar.jsx` | Navigation bar on every page. "Logan's Plumbing" on the left (the small elbow logo on narrow screens) links to the home page. Shows links for the user's role (everyone gets Catalog, Advice and Contact) and highlights the current page. Logged-in users get a cart icon with the number of lines in their cart (0 included), and their name ("Hi, AdminUser ▾") opens a menu with Settings (`/profile`), My Orders and Log out; it closes on a click elsewhere or Esc. On phones and narrow windows (820px and under) the links fold behind a Menu button, the cart icon stays in the top bar, and the name is a row in the opened menu that shows or hides its items under it. |
-| `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed. Used by My Orders and the Order Queue, which also shows the customer's username, phone and language (`showCustomer`). |
+| `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed; a cancelled order also says when it will be deleted. Used by My Orders and the Order Queue, which also shows the customer's username, phone and language (`showCustomer`). |
 | `src/components/StaffOnly.jsx` | Wraps the staff pages: guests go to the login page, customers see "Only store staff can see the order queue.", and only employees and admins get the page (the server checks too). |
 | `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
 | `src/components/AuthorBadge.jsx` | The author's badge on Expert Advice posts, shown in each question's and answer's top right corner, from the server's `author_badge`: "✓ Verified expert" (green) or "Store staff" (slate), or nothing. |
@@ -329,7 +331,7 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's picture (or a "No picture yet" box), a size dropdown, and a form to add it to the cart: quantity, plus a length in whole feet for cut pipe. Guests get a link to log in. |
 | `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
 | `/orders` | `MyOrders.jsx` | Logged in (any role) | The user's own orders as cards: "Active orders" (Submitted, In Progress, Ready; soonest pickup first; Ready shows "Ready for pickup") then "Past orders" (Picked Up, Cancelled; newest first). Each card opens the order. With no orders, a link to the catalog. |
-| `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
+| `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice that also says when the order will be deleted), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
 | `/discussion` | `AdviceBoard.jsx` | Everyone | The Expert Advice board (navbar link "Advice"): every question as a card, newest first, with its author, badge (in the card's top right corner), number of answers and when it was asked; each card links to `/discussion/:id`. Logged-in users get **Ask a question**, which opens `/discussion/new`. Guests see a "Log in to ask or answer a question" link that comes back here. Admins also get a **Reports** button (the admin Reports page). |
 | `/discussion/new` | `AdviceAsk.jsx` | Logged in (any role) | Ask a question: Question (up to 150 characters) and Details (up to 2,000), with counters. **Post question** opens the new question's page (Back from there goes to the board, not this form); **Cancel** goes back to the board. Guests are sent to the login page, which brings them back here. |
