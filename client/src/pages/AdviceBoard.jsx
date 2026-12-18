@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useApiData } from "../hooks/useApiData";
 import { api } from "../utils/api";
@@ -12,18 +12,20 @@ const MAX_BODY = 2000;
 
 // /advice: the Expert Advice board. Anyone can read it, guests included.
 // Logged-in users get an "Ask a question" button that opens the form at the
-// top. Each question is a card linking to its own page, newest first.
+// top; posting a question opens its page. Each question is a card linking to
+// its own page (AdviceQuestion.jsx), newest first.
 function AdviceBoard() {
   const { user } = useAuth();
   const location = useLocation();
-  const { data, error, loading, reload } = useApiData("/api/questions");
+  const navigate = useNavigate();
+  const { data, error, loading } = useApiData("/api/questions");
   const [asking, setAsking] = useState(false);
-  const [message, setMessage] = useState("");
 
-  function handlePosted() {
-    setAsking(false);
-    setMessage("Your question is posted.");
-    reload(); // load the list again, so the new question shows at the top
+  // A message passed from another page, e.g. after deleting your question.
+  const message = location.state?.message;
+
+  function handlePosted(questionId) {
+    navigate(`/advice/${questionId}`);
   }
 
   return (
@@ -31,14 +33,7 @@ function AdviceBoard() {
       <div className="queue-heading">
         <h2>Expert Advice</h2>
         {user && !asking && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              setAsking(true);
-              setMessage("");
-            }}
-          >
+          <button type="button" className="btn btn-primary" onClick={() => setAsking(true)}>
             Ask a question
           </button>
         )}
@@ -85,8 +80,8 @@ function AskForm({ onPosted, onCancel }) {
 
     setSaving(true);
     try {
-      await api("/api/questions", { method: "POST", body: { title, body } });
-      onPosted();
+      const data = await api("/api/questions", { method: "POST", body: { title, body } });
+      onPosted(data.question.id);
     } catch (err) {
       setError(err.message);
       setSaving(false);

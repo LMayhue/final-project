@@ -1400,6 +1400,121 @@ h2 {
   color: var(--slate);
 }
 
+/* The question page */
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+
+.post-title {
+  overflow-wrap: anywhere;
+}
+
+/* "name [badge]  Asked <date>" under a question or answer. */
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.post-author {
+  font-weight: 600;
+}
+
+/* Keeps the line breaks people typed. */
+.post-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 0.5rem;
+}
+
+.answers h3 {
+  margin-bottom: 0.5rem;
+}
+
+/* Answer cards: no extra gap from .account-section's margin inside the list. */
+.answers .order-list {
+  margin-bottom: 1rem;
+}
+
+.answers .post {
+  margin-bottom: 0;
+}
+
+/* Upvote on the left, Report or Delete on the right. */
+.answer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vote-button,
+.vote-count {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.vote-count {
+  color: var(--text-muted);
+}
+
+.vote-button {
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.vote-button:hover {
+  border-color: var(--accent);
+}
+
+/* An answer you upvoted: filled copper. */
+.vote-button.voted {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--on-dark);
+}
+
+.post-actions {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* "Report": quiet, like a link. */
+.btn-link-muted {
+  background: none;
+  color: var(--text-muted);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
+.btn-link-muted:hover {
+  color: var(--danger-text);
+}
+
+.report-form {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--divider);
+}
+
+.answer-form-label {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  color: var(--slate);
+}
+
 @media (max-width: 720px) {
   .form-actions .btn {
     flex: 1; /* full-width buttons are easier to tap */

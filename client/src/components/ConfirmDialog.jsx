@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 
 // A confirmation box using the HTML <dialog> element, for actions that need a
-// second "are you sure?" (deactivating and deleting accounts):
+// second "are you sure?" (deactivating and deleting accounts, deleting your
+// own question or answer on the Expert Advice board):
 //
 //   <ConfirmDialog open={asking} title="Delete Logan?" message="..."
 //     confirmLabel="Delete account" busy={busy} error={error}
