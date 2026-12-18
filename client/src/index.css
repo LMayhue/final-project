@@ -474,6 +474,7 @@ a {
   border-radius: var(--radius);
   background-color: var(--card);
   color: var(--text);
+  font-family: inherit; /* textareas otherwise use the browser's monospace font */
   font-size: 1rem;
 }
 
