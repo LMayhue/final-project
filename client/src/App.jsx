@@ -17,6 +17,7 @@ import AdviceBoard from "./pages/AdviceBoard";
 import AdviceQuestion from "./pages/AdviceQuestion";
 import AdviceAsk from "./pages/AdviceAsk";
 import AdminReports from "./pages/AdminReports";
+import AdminLanguages from "./pages/AdminLanguages";
 import AdminAccounts from "./pages/AdminAccounts";
 import AdminAccountNew from "./pages/AdminAccountNew";
 import AdminAccountDetail from "./pages/AdminAccountDetail";
@@ -57,6 +58,8 @@ function App() {
           <Route path="/admin/accounts" element={<AdminAccounts />} />
           <Route path="/admin/accounts/new" element={<AdminAccountNew />} />
           <Route path="/admin/accounts/:userId" element={<AdminAccountDetail />} />
+          {/* Admins manage the language list. */}
+          <Route path="/admin/languages" element={<AdminLanguages />} />
           {/* Admins review reported Expert Advice posts. */}
           <Route path="/admin/reports" element={<AdminReports />} />
           {/* Any other URL. */}

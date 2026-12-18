@@ -216,7 +216,7 @@ router.patch("/:id", async (req, res) => {
     const email = "email" in body ? checkEmail(body.email) : { value: current.email };
     const language =
       "language_id" in body
-        ? await checkLanguage(body.language_id)
+        ? await checkLanguage(body.language_id, current.language_id)
         : { value: current.language_id };
 
     const problem = accountType.error || phone.error || email.error || language.error;

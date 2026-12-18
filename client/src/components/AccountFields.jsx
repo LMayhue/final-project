@@ -1,5 +1,5 @@
-import { useApiData } from "../hooks/useApiData";
 import { ROLES, ROLE_LABELS, ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from "../utils/accounts";
+import LanguageSelect from "./LanguageSelect";
 
 // The fields an admin sets when creating or editing an account: phone,
 // email, role, account type (customers only) and language. Used inside the
@@ -9,11 +9,9 @@ import { ROLES, ROLE_LABELS, ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from "../utils
 //           (see accountToForm in utils/accounts.js)
 // onChange: onChange(field, value) changes one of them
 // lockRole: true on the admin's own account, whose role can't change
-function AccountFields({ values, onChange, lockRole }) {
-  // The language menu's choices. Until they load, only "No preference" shows.
-  const { data } = useApiData("/api/languages");
-  const languages = data ? data.languages : [];
-
+// currentLanguage: the account's saved language { id, name } (null for a
+//           new account), so a language hidden since still shows in the menu
+function AccountFields({ values, onChange, lockRole, currentLanguage = null }) {
   return (
     <>
       <div className="form-row">
@@ -86,18 +84,12 @@ function AccountFields({ values, onChange, lockRole }) {
 
         <div className="form-group">
           <label htmlFor="account-language">Language</label>
-          <select
+          <LanguageSelect
             id="account-language"
             value={values.language_id}
-            onChange={(e) => onChange("language_id", e.target.value)}
-          >
-            <option value="">No preference</option>
-            {languages.map((language) => (
-              <option key={language.id} value={language.id}>
-                {language.name}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => onChange("language_id", value)}
+            current={currentLanguage}
+          />
         </div>
       </div>
     </>

@@ -25,7 +25,8 @@ Stretch features:
 |---|---|---|
 | Profile editing and password change | Done | Done |
 | Automatic deletion of cancelled orders 2 days after cancelling | Done | Done (the order page and cards say when) |
-| Notifications, language management, catalog editor | Not started | Not started |
+| Admin management of the language list (add, rename, reorder, hide) | Done | Done (Admin menu → Languages) |
+| Notifications, catalog editor | Not started | Not started |
 
 Beyond the proposal:
 
@@ -143,7 +144,19 @@ The logged-in user's own account. These routes always act on the account in the 
 ### Languages (`/api/languages`)
 | Method and route | Who | Body | Returns |
 |---|---|---|---|
-| `GET /api/languages` | Anyone | — | `{ languages: [{ id, name }] }`, active languages only. "No preference" is no language (`language_id: null`). |
+| `GET /api/languages` | Anyone | — | `{ languages: [{ id, name }] }`, active languages only, in the order admins set. "No preference" is no language (`language_id: null`). |
+
+Accounts choose only an active language, but an account keeps a language an admin hides later: `PATCH /api/profile` and `PATCH /api/admin/users/:id` accept the account's current language even if it's hidden.
+
+### Admin languages (`/api/admin/languages`)
+Admins manage the language list. Languages are hidden, never deleted, so accounts that chose one keep it. Names are 1–50 characters and unique ignoring case. Each language is `{ id, name, active, sort_order, account_count }` (`account_count`: how many accounts chose it).
+
+| Method and route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/admin/languages` | Admin | — | `{ languages }`: all of them, hidden ones included, in menu order. |
+| `POST /api/admin/languages` | Admin | `{ name }` | Adds a language at the bottom of the menus. Returns 201 `{ language }`. A name another language has (ignoring case) → 400. |
+| `PATCH /api/admin/languages/:id` | Admin | any of `{ name, active }` | Renames it and/or hides it (`active: false`) or shows it again (`active: true`). Returns `{ language }`. |
+| `POST /api/admin/languages/:id/move` | Admin | `{ direction: "up" \| "down" }` | Moves it one place in the menus. Already at that end → 400. Returns the whole list, `{ languages }`, in its new order. |
 
 ### Cart (`/api/cart`)
 Each logged-in user (any role) has their own cart. Every route returns the whole cart: `{ items: [{ id, variant_id, item_id, item_name, variant_label, quantity, custom_length, available }] }`. `available` is `false` when an item was hidden after it was added. Lines that belong to someone else get 404.
@@ -252,12 +265,14 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `migrations/006_item_images.sql` | Adds `items.image_file`: an optional picture file name (see "Item pictures"). |
 | `migrations/007_sessions_24_hours.sql` | Logins last 24 hours instead of 7 days: changes the `sessions.expires_at` default and shortens sessions that already exist. |
 | `migrations/008_expert_advice.sql` | The Expert Advice board: `questions` and `answers` (each with `removed_at` / `removed_by` for admin removal), `answer_votes` (one upvote per person per answer), and `reports` (on a question or an answer, once per person, resolved by an admin). |
+| `migrations/009_language_names.sql` | Language names, which admins can now add and rename, are unique ignoring case (an index on `LOWER(name)`) and 1–50 characters. |
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
 | `controllers/adminUsers.js` | `/api/admin/users` routes (admins only): account management. See "API reference". |
 | `controllers/profile.js` | `/api/profile` routes for the logged-in user's own account (guests get 401). See "API reference". |
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
+| `controllers/adminLanguages.js` | `/api/admin/languages` routes (admins only): list, add, rename, hide or show, and move languages. See "API reference". |
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes for the logged-in user's own orders (any role; guests get 401): pickup window, place an order, list and view their orders, cancel by the customer rules. Checks the pickup date and ownership. See "API reference". |
 | `controllers/staffOrders.js` | `/api/staff/orders` routes (employees and admins only): every order with customer details, change status one step at a time, cancel by the staff rules. See "API reference". |
@@ -266,7 +281,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `controllers/adminReports.js` | `/api/admin/discussion/reports` routes (admins only): list reported or removed posts, and remove, restore or dismiss the reports on one. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
-| `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
+| `models/languages.js` | Language queries: `listActiveLanguages` and `isActiveLanguage` (hidden languages are left out; "No preference" is `language_id = NULL`, not a row). For admins: `listAllLanguages` and `findLanguage` (with `account_count`), `languageNameTaken` (ignoring case), `createLanguage` (at the bottom), `renameLanguage`, `setLanguageActive`, and `moveLanguage`, which swaps a language with its neighbour and renumbers `sort_order` 1, 2, 3… in one transaction. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
 | `models/board.js` | Expert Advice queries: questions, answers, upvotes and reports, plus the admin functions (`listPostsForAdmin`, `removePost` which also resolves the post's reports in one transaction, `restorePost`, `dismissReports`). Each author's badge is worked out in SQL from their role and account type. Removed posts are left out of everything except the admin functions. |
 | `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read); `deleteExpiredCancelledOrders` (deletes orders cancelled more than 2 days ago, with their lines). Every order it returns has `deletes_at`, worked out in SQL from one `CANCELLED_ORDER_LIFETIME` interval. |
@@ -278,7 +293,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `utils/orderRules.js` | The cancel rules shared by both order controllers: `CUSTOMER_CANCELLABLE`, `STAFF_CANCELLABLE`, and `cancelProblem` (the error message, or `null` if the order can be cancelled). |
 | `utils/postText.js` | Text limits for the Expert Advice board (`MAX_TITLE_LENGTH`, `MAX_BODY_LENGTH`, `MAX_REASON_LENGTH`, matching migration 008) and the checks `readRequiredText` and `readReason`, which each return `{ value }` (trimmed) or `{ error }`. |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
-| `utils/accountFields.js` | `checkEmail`, `checkPhone`, `checkLanguage`: account field checks shared by admin account management and profile editing. Each returns `{ value }` or `{ error }`. |
+| `utils/accountFields.js` | `checkEmail`, `checkPhone`, `checkLanguage`: account field checks shared by admin account management and profile editing. Each returns `{ value }` or `{ error }`. `checkLanguage` takes the account's current language too, so an account can keep a language that has since been hidden. |
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
 | `utils/numbers.js` | `parseWholeNumber`: checks that a request-body value (like a quantity or length) is a positive whole number. |
 | `utils/pickupDates.js` | The pickup-date rules (no Sundays; same day before noon, else the next pickup day; Sunday orders start Tuesday; at most 14 days out), in the server's local time: `earliestPickupDate`, `latestPickupDate`, `checkPickupDate`. |
@@ -305,7 +320,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `src/hooks/useCart.js` | Hook for reading the cart count: `{ cartCount, setCartCount }`. |
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
 | `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading, reload }`. `reload()` loads it again (the Order Queue's Refresh button). |
-| `src/components/Navbar.jsx` | Navigation bar on every page. "Logan's Plumbing" on the left (the small elbow logo on narrow screens) links to the home page. Shows links for the user's role (everyone gets Catalog, Advice and Contact) and highlights the current page. Logged-in users get a cart icon with the number of lines in their cart (0 included), and their name ("Hi, AdminUser ▾") opens a menu with Settings (`/profile`), My Orders and Log out; it closes on a click elsewhere or Esc. On phones and narrow windows (820px and under) the links fold behind a Menu button, the cart icon stays in the top bar, and the name is a row in the opened menu that shows or hides its items under it. |
+| `src/components/Navbar.jsx` | Navigation bar on every page. "Logan's Plumbing" on the left (the small elbow logo on narrow screens) links to the home page. Shows links for the user's role (everyone gets Catalog, Advice and Contact) and highlights the current page. Admins get an **Admin ▾** menu with the admin pages (Accounts, Languages), underlined on any `/admin` page. Logged-in users get a cart icon with the number of lines in their cart (0 included), and their name ("Hi, AdminUser ▾") opens a menu with Settings (`/profile`), My Orders and Log out. Both menus are one `NavMenu` component: they close on picking an item, a click elsewhere or Esc. On phones and narrow windows (820px and under) the links fold behind a Menu button, the cart icon stays in the top bar, and "Admin" and the name are rows in the opened menu that show or hide their items under them. |
 | `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed; a cancelled order also says when it will be deleted. Used by My Orders and the Order Queue, which also shows the customer's username, phone and language (`showCustomer`). |
 | `src/components/StaffOnly.jsx` | Wraps the staff pages: guests go to the login page, customers see "Only store staff can see the order queue.", and only employees and admins get the page (the server checks too). |
 | `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
@@ -313,6 +328,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `src/components/AdminOnly.jsx` | Wraps the admin pages: guests go to the login page, other roles see a message ("Only admins can manage accounts." unless the page passes its own `message`), and only admins get the page (the server checks too). |
 | `src/components/AccountCard.jsx` | One account as a tappable card in the admin list: username, role and account type, a Deactivated badge, phone, email and order count. |
 | `src/components/AccountFields.jsx` | The phone, email, role, account type (customers only) and language fields, shared by the New account form and the account page. |
+| `src/components/LanguageSelect.jsx` | The language menu used by Profile and the account forms: "No preference", then the active languages in the admins' order, plus the account's own language marked "(no longer offered)" if an admin has hidden it. It's drawn only once the list has loaded, so the saved choice shows as selected. |
 | `src/components/NewPasswordFields.jsx` | "New password" and "Type it again" boxes, for creating an account, resetting a password (admins) and changing your own (Profile). |
 | `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account, and before deleting your own question or answer on the Expert Advice board. Esc or Cancel closes it; only its confirm button sends the request. |
 | `src/pages/` | One component per route (see "Pages" below). |
@@ -339,6 +355,7 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/profile` | `Profile.jsx` | Logged in (any role) | Your own account: username, role and account type (never editable here) and when you joined. Customers edit their phone, email and language and press **Save** at the bottom; employees and admins see their details read only, since an admin manages them. **Change password** (everyone): current password, then the new one typed twice; afterwards every device is logged out, this one too, the login page says "Your password was changed. Please log in with your new password.", and logging in again returns here. |
 | `/queue` | `OrderQueue.jsx` | Employees and admins | Every order as cards with the customer's username, phone and language, grouped by pickup day: "Overdue" (unfinished orders whose pickup day has passed) first, then "Today", "Tomorrow" and later days, each with a count. Opens on orders still to do (Submitted, In Progress, Ready); the Status menu shows one status, Picked Up or Cancelled (most recent day first), or all orders, and is kept in the URL (`?view=`). Refresh reloads the list. Tapping a card opens the order page, where the status is changed. |
 | `/admin/accounts` | `AdminAccounts.jsx` | Admins | Every account as cards, sorted by username: search (username, email or phone), Role and Status (active / deactivated) filters, all kept in the URL so Back returns to the same list. "New account" button. |
+| `/admin/languages` | `AdminLanguages.jsx` | Admins | The languages accounts choose from (Admin menu → Languages), in menu order, each with how many accounts chose it. **Add a language** (it goes to the bottom); ▲ / ▼ to move one up or down; **Rename** (a box with Save and Cancel); **Hide** / **Show**. A hidden language is greyed out with a "Hidden" badge: it's no longer offered, but accounts that chose it keep it. Other roles see "Only admins can manage languages." |
 | `/admin/accounts/new` | `AdminAccountNew.jsx` | Admins | Create an account with any role: username (can't be changed later), password typed twice, phone, email, role, account type for customers, language. Opens the new account's page. |
 | `/admin/accounts/:userId` | `AdminAccountDetail.jsx` | Admins | One account: when it was created, order count, whether it can log in. **Details** (phone, email, role, account type, language; Save changes). **Reset password** (typed twice; logs the account out everywhere). **Account access**: Deactivate or Reactivate, and Delete; Deactivate and Delete ask once more in a dialog. On your own account the role can't be changed and Deactivate and Delete aren't offered; resetting your own password logs you out. |
 | `/admin/reports` | `AdminReports.jsx` | Admins | Reported Expert Advice posts, reached from the **Reports** button admins see on the board. **Waiting for review** (the default): each reported question or answer with its author, the question it belongs to, its text, how many reports and the reasons given; **Remove** hides it from the board (no confirmation, since Restore undoes it) and **Dismiss reports** keeps it. **Removed posts** (`?view=removed`): each removed post with when it was removed, and **Restore**. Refresh reloads the list. Other roles see "Only admins can review reported posts." |
