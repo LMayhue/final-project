@@ -13,6 +13,7 @@ import MyOrders from "./pages/MyOrders";
 import Contact from "./pages/Contact";
 import OrderQueue from "./pages/OrderQueue";
 import Profile from "./pages/Profile";
+import AdviceBoard from "./pages/AdviceBoard";
 import AdminAccounts from "./pages/AdminAccounts";
 import AdminAccountNew from "./pages/AdminAccountNew";
 import AdminAccountDetail from "./pages/AdminAccountDetail";
@@ -41,6 +42,8 @@ function App() {
           <Route path="/orders/:orderId" element={<OrderDetail />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/profile" element={<Profile />} />
+          {/* Expert Advice board (public). */}
+          <Route path="/advice" element={<AdviceBoard />} />
           {/* Staff (employees and admins). */}
           <Route path="/queue" element={<OrderQueue />} />
           {/* Admin account management. "new" is matched before :userId,
