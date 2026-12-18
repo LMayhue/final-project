@@ -296,7 +296,7 @@ function AccessSection({ account, isMe, onChanged }) {
         }
       : {
           title: `Delete ${account.username}?`,
-          message: `${orders} This can't be undone.`,
+          message: `${orders} Any questions and answers they posted on the Expert Advice board are deleted too. This can't be undone.`,
           confirmLabel: "Delete account",
         };
 
@@ -320,8 +320,8 @@ function AccessSection({ account, isMe, onChanged }) {
         </button>
       </div>
       <p className="hint">
-        Deactivating stops the account logging in but keeps its orders. Deleting removes the
-        account and all of its orders.
+        Deactivating stops the account logging in but keeps its orders and posts. Deleting
+        removes the account, all of its orders, and its Expert Advice questions and answers.
       </p>
 
       <ConfirmDialog
