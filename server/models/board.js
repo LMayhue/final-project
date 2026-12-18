@@ -201,6 +201,7 @@ const POST_TYPES = {
 //   "removed" - posts an admin removed, most recently removed first
 // Each row is a question or an answer (type), with the question it belongs to,
 // its author, how many reports are waiting, and the reasons people gave.
+// Answers to a removed question aren't listed (they're hidden with it).
 // FILTER (WHERE ...) makes COUNT, array_agg and MAX look only at open reports.
 export async function listPostsForAdmin(view) {
   const result = await pool.query(
@@ -236,6 +237,9 @@ export async function listPostsForAdmin(view) {
        JOIN questions ON answers.question_id = questions.id
        JOIN users AS authors ON answers.user_id = authors.id
        LEFT JOIN reports ON reports.answer_id = answers.id
+       -- Answers to a removed question are hidden along with it, so they're
+       -- left out here too until the question is restored.
+       WHERE questions.removed_at IS NULL
        GROUP BY answers.id, questions.title, authors.username
      ) AS posts
      WHERE ($1 = 'open' AND open_report_count > 0)

@@ -213,7 +213,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 
 | Route | Who | Body | Does |
 |---|---|---|---|
-| `GET /api/admin/reports?view=open` | Admin | — | `{ posts }` with reports still waiting, newest report first. Each post has `type` (`question` / `answer`), `id`, `question_id`, `question_title`, `body`, `author_username`, `open_report_count` and the `reasons` given. `view=removed` lists removed posts instead. |
+| `GET /api/admin/reports?view=open` | Admin | — | `{ posts }` with reports still waiting, newest report first. Each post has `type` (`question` / `answer`), `id`, `question_id`, `question_title`, `body`, `author_username`, `open_report_count` and the `reasons` given. `view=removed` lists removed posts instead. Answers to a removed question are left out of both lists until the question is restored, since they're hidden with it. |
 | `POST /api/admin/reports/:type/:id/remove` | Admin | — | Hides the post and resolves its waiting reports. Works on any post, reported or not. Already removed → 400. |
 | `POST /api/admin/reports/:type/:id/restore` | Admin | — | Puts a removed post back on the board. Not removed → 400. |
 | `POST /api/admin/reports/:type/:id/dismiss` | Admin | — | Dismisses the post's waiting reports and keeps it on the board. Returns `{ dismissed }` (how many). None waiting → 400. |
