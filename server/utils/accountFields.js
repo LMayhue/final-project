@@ -22,9 +22,13 @@ export function checkPhone(input) {
 
 // Language is optional: null means "No preference". Otherwise it must be the
 // id of a language that isn't hidden (this one asks the database).
-export async function checkLanguage(input) {
+// currentLanguageId is the account's language before this change (null for a
+// new account): an account can keep a language an admin has since hidden,
+// even though nobody can newly choose it.
+export async function checkLanguage(input, currentLanguageId = null) {
   if (input === undefined || input === null) return { value: null };
   const languageId = parseId(input);
+  if (languageId && languageId === currentLanguageId) return { value: languageId };
   if (!languageId || !(await isActiveLanguage(languageId))) {
     return { error: "Please choose a language from the list." };
   }

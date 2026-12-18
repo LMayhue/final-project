@@ -67,7 +67,7 @@ router.patch("/", async (req, res) => {
     const phone = "phone" in body ? checkPhone(body.phone) : { value: current.phone };
     const language =
       "language_id" in body
-        ? await checkLanguage(body.language_id)
+        ? await checkLanguage(body.language_id, current.language_id)
         : { value: current.language_id };
 
     const problem = email.error || phone.error || language.error;
