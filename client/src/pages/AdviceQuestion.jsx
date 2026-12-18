@@ -12,7 +12,7 @@ const MAX_REASON = 300;
 
 // /advice/:questionId: one question on the Expert Advice board with its
 // answers, most upvoted first. Anyone can read it. Logged-in users can also:
-//   - answer it (the form at the bottom)
+//   - answer it ("Answer this question" at the bottom opens the answer box)
 //   - upvote other people's answers, or take the upvote back
 //   - report other people's question or answers, with an optional reason
 //   - delete their own question or answers (asks once more in a dialog)
@@ -27,6 +27,7 @@ function AdviceQuestion() {
   const [question, setQuestion] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [answering, setAnswering] = useState(false); // the answer box is open
 
   // What the delete dialog is about: null (closed), { type: "question" } or
   // { type: "answer", id }.
@@ -41,6 +42,7 @@ function AdviceQuestion() {
     let ignore = false;
     setQuestion(null);
     setLoadError("");
+    setAnswering(false);
     api(path)
       .then((data) => {
         if (!ignore) setQuestion(data.question);
@@ -171,7 +173,21 @@ function AdviceQuestion() {
       </section>
 
       {user ? (
-        <AnswerForm questionPath={path} onPosted={refresh} />
+        // The answer box only opens after the button is clicked.
+        answering ? (
+          <AnswerForm
+            questionPath={path}
+            onPosted={async () => {
+              setAnswering(false);
+              await refresh();
+            }}
+            onCancel={() => setAnswering(false)}
+          />
+        ) : (
+          <button type="button" className="btn btn-primary" onClick={() => setAnswering(true)}>
+            Answer this question
+          </button>
+        )
       ) : (
         <p className="info-message">
           {/* After logging in, Login sends them back to this question. */}
@@ -321,9 +337,11 @@ function ReportForm({ kind, path, onReported, onCancel }) {
   );
 }
 
-// "Your answer": a text box and Post answer. Afterwards the page loads the
-// question again, so the new answer shows in the list.
-function AnswerForm({ questionPath, onPosted }) {
+// "Your answer": a text box, Post answer and Cancel. Opened by the "Answer
+// this question" button, with the cursor already in the box. After posting,
+// the box closes and the page loads the question again, so the new answer
+// shows in the list. Cancel closes it without posting.
+function AnswerForm({ questionPath, onPosted, onCancel }) {
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -336,11 +354,9 @@ function AnswerForm({ questionPath, onPosted }) {
     setSaving(true);
     try {
       await api(`${questionPath}/answers`, { method: "POST", body: { body } });
-      setBody("");
-      await onPosted();
+      await onPosted(); // closes this form
     } catch (err) {
       setError(err.message);
-    } finally {
       setSaving(false);
     }
   }
@@ -363,10 +379,16 @@ function AnswerForm({ questionPath, onPosted }) {
           {body.length} / {MAX_ANSWER} characters
         </span>
       </div>
+          autoFocus
       {error && <p className="error-message">{error}</p>}
-      <button type="submit" className="btn btn-primary" disabled={saving}>
-        {saving ? "Posting..." : "Post answer"}
-      </button>
+      <div className="form-actions">
+        <button type="submit" className="btn btn-primary" disabled={saving}>
+          {saving ? "Posting..." : "Post answer"}
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
+      </div>
     </form>
   );
 }
