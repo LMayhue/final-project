@@ -33,7 +33,7 @@ function OrderCard({ order, showCustomer = false }) {
       </span>
       <span className="hint">
         Placed {formatDateTime(order.created_at)}
-        {/* Cancelled orders are deleted 5 days after they're cancelled. */}
+        {/* Cancelled orders are deleted 2 days after they're cancelled. */}
         {order.deletes_at && ` · Deleted ${formatDateTime(order.deletes_at)}`}
       </span>
     </Link>

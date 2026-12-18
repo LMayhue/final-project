@@ -17,7 +17,7 @@ export const STATUS_FLOW = ["submitted", "in_progress", "ready", "picked_up"];
 // How long a cancelled order is kept before it's deleted for good (by
 // deleteExpiredCancelledOrders, which server/jobs/cancelledOrderCleanup.js
 // runs every hour). It's a fixed piece of SQL, never anything from a request.
-const CANCELLED_ORDER_LIFETIME = "INTERVAL '5 days'";
+const CANCELLED_ORDER_LIFETIME = "INTERVAL '2 days'";
 
 // The columns every order list shows. line_count is how many lines the order
 // has. deletes_at is when a cancelled order will be deleted (NULL for any
@@ -111,7 +111,7 @@ export async function cancelOrder(orderId, fromStatus, cancelledByUserId) {
   return result.rows[0] || null;
 }
 
-// Deletes every cancelled order that was cancelled more than 5 days ago.
+// Deletes every cancelled order that was cancelled more than 2 days ago.
 // Its order_items (and any notifications about it) go with it, through
 // ON DELETE CASCADE. Returns the ids of the deleted orders.
 export async function deleteExpiredCancelledOrders() {

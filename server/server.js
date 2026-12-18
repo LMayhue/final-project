@@ -104,5 +104,5 @@ app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
 
-// Delete cancelled orders older than 5 days now, then every hour.
+// Delete cancelled orders older than 2 days now, then every hour.
 startCancelledOrderCleanup();

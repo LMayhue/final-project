@@ -24,7 +24,7 @@ Stretch features:
 | Feature | Server API | React pages |
 |---|---|---|
 | Profile editing and password change | Done | Done |
-| Automatic deletion of cancelled orders 5 days after cancelling | Done | Done (the order page and cards say when) |
+| Automatic deletion of cancelled orders 2 days after cancelling | Done | Done (the order page and cards say when) |
 | Notifications, language management, catalog editor | Not started | Not started |
 
 Beyond the proposal:
@@ -157,7 +157,7 @@ Each logged-in user (any role) has their own cart. Every route returns the whole
 | `DELETE /api/cart` | Logged in | — | Empties the cart |
 
 ### Orders (`/api/orders`)
-The logged-in user's **own** orders. Every role (customer, employee, admin) uses these routes the same way; staff work on everyone's orders through `/api/staff/orders` below. Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time. Every order includes `deletes_at`: for a cancelled order, when it will be deleted for good (5 days after `cancelled_at`; see `server/jobs/cancelledOrderCleanup.js`), and `null` for any other order. The staff routes include it too.
+The logged-in user's **own** orders. Every role (customer, employee, admin) uses these routes the same way; staff work on everyone's orders through `/api/staff/orders` below. Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time. Every order includes `deletes_at`: for a cancelled order, when it will be deleted for good (2 days after `cancelled_at`; see `server/jobs/cancelledOrderCleanup.js`), and `null` for any other order. The staff routes include it too.
 
 | Method and route | Who | Body | Does |
 |---|---|---|---|
@@ -269,8 +269,8 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
 | `models/board.js` | Expert Advice queries: questions, answers, upvotes and reports, plus the admin functions (`listPostsForAdmin`, `removePost` which also resolves the post's reports in one transaction, `restorePost`, `dismissReports`). Each author's badge is worked out in SQL from their role and account type. Removed posts are left out of everything except the admin functions. |
-| `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read); `deleteExpiredCancelledOrders` (deletes orders cancelled more than 5 days ago, with their lines). Every order it returns has `deletes_at`, worked out in SQL from one `CANCELLED_ORDER_LIFETIME` interval. |
-| `jobs/cancelledOrderCleanup.js` | The 5-day cleanup of cancelled orders. `startCancelledOrderCleanup()` (called by `server.js`) runs `cleanUpCancelledOrders()` once at startup and then every hour; it logs which orders it deleted, and logs a database error instead of crashing the server. |
+| `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read); `deleteExpiredCancelledOrders` (deletes orders cancelled more than 2 days ago, with their lines). Every order it returns has `deletes_at`, worked out in SQL from one `CANCELLED_ORDER_LIFETIME` interval. |
+| `jobs/cancelledOrderCleanup.js` | The 2-day cleanup of cancelled orders. `startCancelledOrderCleanup()` (called by `server.js`) runs `cleanUpCancelledOrders()` once at startup and then every hour; it logs which orders it deleted, and logs a database error instead of crashing the server. |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
 | `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
@@ -358,4 +358,3 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 - **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), and `GET /api/languages` (the language menu for account forms).
 - **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006). This wasn't in the proposal.
 - **Expert Advice board.** A question-and-answer board (migration 008, `/api/discussion`, `/api/discussion/answers`, `/api/admin/discussion/reports`) wasn't in the proposal. Answers from business and city accounts get a "Verified expert" badge, and answers from staff get "Store staff". Answers can be upvoted, questions and answers can be reported, and admins can remove reported posts.
-- **Cancelled orders are kept 5 days, not 48 hours.** The proposal deletes cancelled orders after 48 hours; they're now kept 5 days, so customers and staff have longer to look one up. The time is set in one place (`CANCELLED_ORDER_LIFETIME` in `server/models/orders.js`).

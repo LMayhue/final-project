@@ -132,7 +132,7 @@ function OrderDetail() {
 
 // Submitted → In Progress → Ready → Picked Up, with the current step
 // highlighted. A cancelled order shows a notice instead, with when the server
-// will delete it (deletes_at, 5 days after it was cancelled).
+// will delete it (deletes_at, 2 days after it was cancelled).
 function StatusSteps({ order }) {
   if (order.status === "cancelled") {
     return (
