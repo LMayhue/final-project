@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, NavLink, useNavigate } from "react-router";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { api } from "../utils/api";
@@ -8,7 +8,7 @@ import logoMark from "../assets/logo-mark.svg";
 // Shown at the top of every page. The links depend on who's logged in:
 //   everyone:          Catalog, Advice (the Expert Advice board), Contact
 //   employees, admins: Order Queue
-//   admins:            Accounts
+//   admins:            an "Admin" menu: Accounts, Languages
 //   logged-in users:   a cart icon with the number of lines in the cart, and
 //                      their name, which opens a menu: Settings (/profile),
 //                      My Orders, Log out
@@ -18,8 +18,9 @@ import logoMark from "../assets/logo-mark.svg";
 //
 // On narrow (phone) screens the links fold behind a "Menu" button; index.css
 // hides them unless the menu is open. The cart icon stays in the top bar next
-// to the Menu button, and the name becomes a row in the opened menu that
-// shows its items under it. On wider screens everything is in one row.
+// to the Menu button, and "Admin" and the name become rows in the opened
+// menu that show their items under them. On wider screens everything is in
+// one row.
 // NavLink adds the "active" class to the link for the page you're on.
 function Navbar() {
   const { user, setUser } = useAuth();
@@ -80,7 +81,7 @@ function Navbar() {
         {/* "Advice" is short so the bar fits; the page's heading is "Expert Advice". */}
         <NavLink to="/discussion">Advice</NavLink>
         {isStaff && <NavLink to="/queue">Order Queue</NavLink>}
-        {isAdmin && <NavLink to="/admin/accounts">Accounts</NavLink>}
+        {isAdmin && <AdminMenu />}
         <NavLink to="/contact">Contact</NavLink>
 
         {user ? (
@@ -139,11 +140,45 @@ function CartLink({ className, onClick }) {
   );
 }
 
-// "Hi, AdminUser ▾": clicking the name opens a small menu with Settings,
-// My Orders and Log out. It closes when you pick something, click anywhere
-// else, or press Esc. On narrow screens the name is a row in the opened
-// navbar menu, and clicking it shows or hides the items as rows under it.
+// "Hi, AdminUser ▾": the name opens a menu with Settings, My Orders and
+// Log out.
 function UserMenu({ username, onLogout }) {
+  return (
+    <NavMenu id="user-menu-items" label={`Hi, ${username}`}>
+      <NavLink to="/profile">Settings</NavLink>
+      <NavLink to="/orders">My Orders</NavLink>
+      <button type="button" className="nav-menu-logout" onClick={onLogout}>
+        Log out
+      </button>
+    </NavMenu>
+  );
+}
+
+// "Admin ▾" (admins only): a menu with the admin pages. New admin pages go
+// here rather than in the navbar, which is full. It's highlighted on any
+// /admin page, like the active link.
+function AdminMenu() {
+  const location = useLocation();
+  return (
+    <NavMenu
+      id="admin-menu-items"
+      label="Admin"
+      active={location.pathname.startsWith("/admin")}
+    >
+      <NavLink to="/admin/accounts">Accounts</NavLink>
+      <NavLink to="/admin/languages">Languages</NavLink>
+    </NavMenu>
+  );
+}
+
+// A navbar button that opens a small menu of links (children), used by the
+// name menu and the Admin menu. It closes when you pick something, click
+// anywhere else, or press Esc. On narrow screens the button is a row in the
+// opened navbar menu, and clicking it shows or hides the items as rows under
+// it (index.css).
+//   id:     the items' element id (for aria-controls), unique per menu
+//   active: highlights the button, like the link of the page you're on
+function NavMenu({ id, label, active = false, children }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
@@ -170,40 +205,28 @@ function UserMenu({ username, onLogout }) {
     };
   }, [open]);
 
-  function close() {
-    setOpen(false);
-  }
-
   return (
-    <div className="user-menu" ref={menuRef}>
+    <div className="nav-menu" ref={menuRef}>
       <button
         ref={buttonRef}
         type="button"
-        className="user-menu-toggle"
+        className={active ? "nav-menu-toggle active" : "nav-menu-toggle"}
         aria-expanded={open}
-        aria-controls="user-menu-items"
+        aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        Hi, {username} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+        {label} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
 
-      <div id="user-menu-items" className={open ? "user-menu-items open" : "user-menu-items"}>
-        <NavLink to="/profile" onClick={close}>
-          Settings
-        </NavLink>
-        <NavLink to="/orders" onClick={close}>
-          My Orders
-        </NavLink>
-        <button
-          type="button"
-          className="user-menu-logout"
-          onClick={() => {
-            close();
-            onLogout();
-          }}
-        >
-          Log out
-        </button>
+      {/* Picking any link or button in the menu closes it. */}
+      <div
+        id={id}
+        className={open ? "nav-menu-items open" : "nav-menu-items"}
+        onClick={(e) => {
+          if (e.target.closest("a, button")) setOpen(false);
+        }}
+      >
+        {children}
       </div>
     </div>
   );

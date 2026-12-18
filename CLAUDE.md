@@ -49,7 +49,7 @@ client/public/images/items/  item pictures, named by items.image_file
 client/src/
   main.jsx, App.jsx    entry point and client-side routes
   pages/               one component per route
-  components/          shared UI (AdminOnly / StaffOnly wrap admin and staff pages; ConfirmDialog is the one <dialog> confirmation for deactivate/delete)
+  components/          shared UI (AdminOnly / StaffOnly wrap admin and staff pages; ConfirmDialog is the one <dialog> confirmation for deactivate/delete; LanguageSelect is the one language menu; Navbar's NavMenu is the drop-down used by the "Admin" and name menus)
   contexts/, hooks/    auth and cart-count contexts, useAuth, useCart, useRequireUser, useApiData (load a GET route)
   utils/api.js         api(path, { method, body }): every fetch goes through it; throws Error with the server's { error } message
   utils/storeInfo.js   the store's details and Contact page text (placeholders), shared by Home, Contact and order pages
@@ -75,6 +75,8 @@ These rules come from the original project's design doc and apply unchanged.
 - **Self-registration (`/register`) always creates a `customer` with account type `personal`.** The server sets both; they never come from the request body. **Only an admin can change an account type** to `business` or `city` (after the store verifies them outside the site), and only admins can create employee or admin accounts or change a role. No customer-facing route (e.g. profile editing) may change `role` or `account_type`.
 - Usernames are unique ignoring case (`Logan` and `logan` can't both exist) and are matched ignoring case at login; the typed capitalization is kept for display. Passwords are case-sensitive, accept any characters, are never trimmed, and are limited to 72 bytes (bcrypt's limit).
 - Every account needs a US 10-digit phone number. Email is optional, compared ignoring case, and may be shared by several accounts. Customers also have an account type (personal / business / city; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
+- **Languages** (stretch, built: `/admin/languages`, `/api/admin/languages`): admins add, rename, reorder (Move up / Move down) and hide or show languages; they're never deleted. Names are 1–50 characters and unique ignoring case. A hidden language isn't offered any more, but accounts that chose it keep it: the server's `checkLanguage` accepts the account's current language, and `LanguageSelect` shows it as "(no longer offered)".
+- **Admin pages live in the navbar's "Admin" menu** (Accounts, Languages, and later the catalog editor), not as separate navbar links: the navbar is full.
 - Customers edit their own email, phone and language (`/api/profile`); employees' and admins' details are edited by an admin. Any logged-in user can change their own password: it requires the current password and logs the account out on every device, including the current one. Admins reset forgotten passwords; there is no "forgot password" flow.
 - Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation**, enforced on the server too: the request must include `{ confirm: true }`. In React, clicking Deactivate or Delete opens one in-page confirmation dialog (HTML `<dialog>`), and only confirming in it sends the request.
 - **Admins can't deactivate, delete, or change the role of their own account.** This also guarantees there is always at least one admin.
