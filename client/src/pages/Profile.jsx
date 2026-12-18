@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useRequireUser } from "../hooks/useRequireUser";
-import { useApiData } from "../hooks/useApiData";
 import { api } from "../utils/api";
 import { roleLabel, passwordProblem } from "../utils/accounts";
 import { formatPhone } from "../utils/phone";
 import { formatDateTime } from "../utils/dates";
 import NewPasswordFields from "../components/NewPasswordFields";
+import LanguageSelect from "../components/LanguageSelect";
 
 // /profile: your own account, for any logged-in user. Two sections:
 //   Your details - customers edit their phone, email and language and press
@@ -89,10 +89,6 @@ function DetailsForm({ profile, onSaved }) {
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // The language menu's choices. Until they load, only "No preference" shows.
-  const { data } = useApiData("/api/languages");
-  const languages = data ? data.languages : [];
-
   function updateField(field, value) {
     setForm({ ...form, [field]: value });
     setMessage(""); // "Saved." no longer describes what's in the form
@@ -154,18 +150,13 @@ function DetailsForm({ profile, onSaved }) {
 
       <div className="form-group">
         <label htmlFor="profile-language">Language</label>
-        <select
+        {/* The saved language stays in the menu even if an admin hid it. */}
+        <LanguageSelect
           id="profile-language"
           value={form.language_id}
-          onChange={(e) => updateField("language_id", e.target.value)}
-        >
-          <option value="">No preference</option>
-          {languages.map((language) => (
-            <option key={language.id} value={language.id}>
-              {language.name}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => updateField("language_id", value)}
+          current={{ id: profile.language_id, name: profile.language }}
+        />
       </div>
 
       {error && <p className="error-message">{error}</p>}

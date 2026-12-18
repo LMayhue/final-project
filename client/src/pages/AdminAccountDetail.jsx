@@ -140,7 +140,12 @@ function DetailsSection({ account, isMe, onSaved }) {
   return (
     <form className="account-section" onSubmit={handleSubmit}>
       <h3>Details</h3>
-      <AccountFields values={form} onChange={updateField} lockRole={isMe} />
+      <AccountFields
+        values={form}
+        onChange={updateField}
+        lockRole={isMe}
+        currentLanguage={{ id: account.language_id, name: account.language }}
+      />
       {error && <p className="error-message">{error}</p>}
       {message && <p className="success-message">{message}</p>}
       <button type="submit" className="btn btn-primary" disabled={saving}>

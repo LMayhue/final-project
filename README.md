@@ -327,6 +327,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `src/components/AdminOnly.jsx` | Wraps the admin pages: guests go to the login page, other roles see a message ("Only admins can manage accounts." unless the page passes its own `message`), and only admins get the page (the server checks too). |
 | `src/components/AccountCard.jsx` | One account as a tappable card in the admin list: username, role and account type, a Deactivated badge, phone, email and order count. |
 | `src/components/AccountFields.jsx` | The phone, email, role, account type (customers only) and language fields, shared by the New account form and the account page. |
+| `src/components/LanguageSelect.jsx` | The language menu used by Profile and the account forms: "No preference", then the active languages in the admins' order, plus the account's own language marked "(no longer offered)" if an admin has hidden it. It's drawn only once the list has loaded, so the saved choice shows as selected. |
 | `src/components/NewPasswordFields.jsx` | "New password" and "Type it again" boxes, for creating an account, resetting a password (admins) and changing your own (Profile). |
 | `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account, and before deleting your own question or answer on the Expert Advice board. Esc or Cancel closes it; only its confirm button sends the request. |
 | `src/pages/` | One component per route (see "Pages" below). |
