@@ -1522,6 +1522,81 @@ h2 {
   border-top: 1px solid var(--divider);
 }
 
+/* Admin Languages page */
+/* A smaller button, for rows with several of them. */
+.btn-small {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+/* "Add a language": the box and its button on one line. */
+.language-add-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.language-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* One language: up/down, its name and count, then Rename and Hide/Show. */
+.language-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0;
+}
+
+.language-move {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.language-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+
+.language-name {
+  overflow-wrap: anywhere;
+}
+
+/* The rename box takes the whole width of the row's middle. */
+.language-rename {
+  flex: 1;
+}
+
+.language-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+/* A hidden language is greyed out. */
+.hidden-language .language-name {
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  /* Rename and Hide/Show drop under the name on a phone. */
+  .language-row {
+    flex-wrap: wrap;
+  }
+
+  .language-actions {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 3rem; /* lines up with the name, past the arrows */
+  }
+}
+
 /* Admin Reports page */
 .reported-post {
   display: flex;
