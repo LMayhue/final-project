@@ -11,6 +11,7 @@ import {
 } from "../models/orders.js";
 import { STAFF_CANCELLABLE, cancelProblem } from "../utils/orderRules.js";
 import { parseId } from "../utils/ids.js";
+import { notifyStatusChanged, notifyOrderCancelled } from "../notifications/notify.js";
 
 // Mounted at /api/staff/orders. Employees and admins work on everyone's
 // orders here. Their own orders (as a shopper) go through /api/orders.
@@ -120,6 +121,8 @@ router.patch("/:id/status", async (req, res) => {
       });
     }
 
+    // Text and notify the customer (errors are only logged).
+    await notifyStatusChanged(order, newStatus);
     res.json({ order: updated });
   } catch (err) {
     console.error("Update order status error:", err);
@@ -154,6 +157,7 @@ router.post("/:id/cancel", async (req, res) => {
       });
     }
 
+    await notifyOrderCancelled(order, req.user);
     res.json({ order: cancelled });
   } catch (err) {
     console.error("Staff cancel order error:", err);

@@ -17,6 +17,7 @@ import {
   readReason,
 } from "../utils/postText.js";
 import { parseId } from "../utils/ids.js";
+import { notifyNewAnswer } from "../notifications/notify.js";
 
 const router = express.Router();
 
@@ -130,6 +131,8 @@ router.post("/:id/answers", requireAuth, async (req, res) => {
     }
 
     const id = await createAnswer(questionId, req.user.id, body.value);
+    // Tell the person who asked (errors are only logged).
+    await notifyNewAnswer(questionId, req.user);
     res.status(201).json({ answer: { id } });
   } catch (err) {
     console.error("Create answer error:", err);

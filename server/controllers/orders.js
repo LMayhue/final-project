@@ -15,6 +15,7 @@ import {
 } from "../models/orders.js";
 import { CUSTOMER_CANCELLABLE, cancelProblem } from "../utils/orderRules.js";
 import { parseId } from "../utils/ids.js";
+import { notifyOrderPlaced, notifyOrderCancelled } from "../notifications/notify.js";
 
 const router = express.Router();
 
@@ -75,6 +76,8 @@ router.post("/", async (req, res) => {
       });
     }
 
+    // Text and notify the customer, and notify staff (errors are only logged).
+    await notifyOrderPlaced(result.order, req.user);
     res.status(201).json({ order: result.order });
   } catch (err) {
     console.error("Create order error:", err);
@@ -165,6 +168,7 @@ router.post("/:id/cancel", async (req, res) => {
       });
     }
 
+    await notifyOrderCancelled(order, req.user);
     res.json({ order: cancelled });
   } catch (err) {
     console.error("Cancel order error:", err);
