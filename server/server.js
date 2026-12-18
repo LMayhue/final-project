@@ -8,6 +8,7 @@ import { create } from "express-handlebars";
 import { loadUser } from "./middleware/auth.js";
 import { apiNotFound } from "./middleware/notFound.js";
 import { apiErrorHandler } from "./middleware/errors.js";
+import { startCancelledOrderCleanup } from "./jobs/cancelledOrderCleanup.js";
 
 import authController from "./controllers/auth.js";
 import categoriesController from "./controllers/categories.js";
@@ -102,3 +103,6 @@ if (process.env.NODE_ENV === "production") {
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
+
+// Delete cancelled orders older than 5 days now, then every hour.
+startCancelledOrderCleanup();
