@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useApiData } from "../hooks/useApiData";
@@ -22,7 +22,14 @@ function AdviceBoard() {
   const [asking, setAsking] = useState(false);
 
   // A message passed from another page, e.g. after deleting your question.
-  const message = location.state?.message;
+  // It's kept in this state and cleared from the browser's history entry, so
+  // reloading the page doesn't show it again.
+  const [message] = useState(location.state?.message || "");
+  useEffect(() => {
+    if (location.state?.message) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location, navigate]);
 
   function handlePosted(questionId) {
     navigate(`/advice/${questionId}`);
@@ -32,11 +39,20 @@ function AdviceBoard() {
     <div>
       <div className="queue-heading">
         <h2>Expert Advice</h2>
-        {user && !asking && (
-          <button type="button" className="btn btn-primary" onClick={() => setAsking(true)}>
-            Ask a question
-          </button>
-        )}
+        <div className="advice-buttons">
+          {/* Admins review reported posts on their own page. (The server
+              checks the role too.) */}
+          {user?.role === "admin" && (
+            <Link to="/admin/reports" className="btn btn-secondary">
+              Reports
+            </Link>
+          )}
+          {user && !asking && (
+            <button type="button" className="btn btn-primary" onClick={() => setAsking(true)}>
+              Ask a question
+            </button>
+          )}
+        </div>
       </div>
       <p className="hint advice-intro">
         Ask about parts, sizes and repairs, and get answers from other customers.

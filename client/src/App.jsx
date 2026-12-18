@@ -15,6 +15,7 @@ import OrderQueue from "./pages/OrderQueue";
 import Profile from "./pages/Profile";
 import AdviceBoard from "./pages/AdviceBoard";
 import AdviceQuestion from "./pages/AdviceQuestion";
+import AdminReports from "./pages/AdminReports";
 import AdminAccounts from "./pages/AdminAccounts";
 import AdminAccountNew from "./pages/AdminAccountNew";
 import AdminAccountDetail from "./pages/AdminAccountDetail";
@@ -53,6 +54,8 @@ function App() {
           <Route path="/admin/accounts" element={<AdminAccounts />} />
           <Route path="/admin/accounts/new" element={<AdminAccountNew />} />
           <Route path="/admin/accounts/:userId" element={<AdminAccountDetail />} />
+          {/* Admins review reported Expert Advice posts. */}
+          <Route path="/admin/reports" element={<AdminReports />} />
           {/* Any other URL. */}
           <Route path="*" element={<NotFound />} />
         </Routes>

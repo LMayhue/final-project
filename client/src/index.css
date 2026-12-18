@@ -1509,6 +1509,37 @@ h2 {
   border-top: 1px solid var(--divider);
 }
 
+/* Admin Reports page */
+.reported-post {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0;
+}
+
+.reported-post .hint,
+.reported-post-body {
+  margin-bottom: 0;
+}
+
+/* The reported text, set apart so it reads as a quote. */
+.reported-post-body {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--border);
+  background-color: var(--page-bg);
+}
+
+.report-reasons ul {
+  margin: 0.25rem 0 0.25rem 1.25rem;
+}
+
+/* The Ask and Reports buttons on the board, side by side. */
+.advice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .answer-form-label {
   font-family: var(--font-heading);
   font-size: 1.15rem;
