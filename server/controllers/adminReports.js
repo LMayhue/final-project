@@ -11,9 +11,9 @@ import { parseId } from "../utils/ids.js";
 
 const router = express.Router();
 
-// Mounted at /api/admin/reports: admins handle reported posts on the Expert
-// Advice board. Removing a post hides it from the board but keeps it in the
-// database, so it can be restored. Admin only.
+// Mounted at /api/admin/discussion/reports: admins handle reported posts on
+// the Expert Advice board. Removing a post hides it from the board but keeps
+// it in the database, so it can be restored. Admin only.
 router.use(requireAdmin);
 
 const VIEWS = ["open", "removed"];
@@ -43,7 +43,7 @@ async function findPostOrRespond(req, res) {
   return { type, id: postId, removed: post.removed };
 }
 
-// GET /api/admin/reports?view=open|removed
+// GET /api/admin/discussion/reports?view=open|removed
 // "open" (the default): posts with reports still waiting, newest report first.
 // "removed": posts an admin removed, so they can be restored.
 router.get("/", async (req, res) => {
@@ -61,7 +61,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-// POST /api/admin/reports/:type/:id/remove   (type: questions or answers)
+// POST /api/admin/discussion/reports/:type/:id/remove   (type: questions or answers)
 // Hides the post from the board and resolves its waiting reports. A removed
 // question hides its answers too. Admins can remove any post, reported or not.
 router.post("/:type/:id/remove", async (req, res) => {
@@ -80,7 +80,7 @@ router.post("/:type/:id/remove", async (req, res) => {
   }
 });
 
-// POST /api/admin/reports/:type/:id/restore
+// POST /api/admin/discussion/reports/:type/:id/restore
 // Puts a removed post back on the board.
 router.post("/:type/:id/restore", async (req, res) => {
   try {
@@ -98,7 +98,7 @@ router.post("/:type/:id/restore", async (req, res) => {
   }
 });
 
-// POST /api/admin/reports/:type/:id/dismiss
+// POST /api/admin/discussion/reports/:type/:id/dismiss
 // Dismisses the post's waiting reports and leaves it on the board.
 router.post("/:type/:id/dismiss", async (req, res) => {
   try {

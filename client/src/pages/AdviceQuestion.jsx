@@ -10,7 +10,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 const MAX_ANSWER = 2000;
 const MAX_REASON = 300;
 
-// /advice/:questionId: one question on the Expert Advice board with its
+// /discussion/:questionId: one question on the Expert Advice board with its
 // answers, most upvoted first. Anyone can read it. Logged-in users can also:
 //   - answer it ("Answer this question" at the bottom opens the answer box)
 //   - upvote other people's answers, or take the upvote back
@@ -35,7 +35,7 @@ function AdviceQuestion() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const path = `/api/questions/${questionId}`;
+  const path = `/api/discussion/${questionId}`;
 
   // Load the question when the page opens (or the id in the URL changes).
   useEffect(() => {
@@ -77,7 +77,7 @@ function AdviceQuestion() {
   async function toggleVote(answer) {
     setActionError("");
     try {
-      const data = await api(`/api/answers/${answer.id}/vote`, {
+      const data = await api(`/api/discussion/answers/${answer.id}/vote`, {
         method: answer.upvoted_by_me ? "DELETE" : "POST",
       });
       // The answers keep their places until the page is loaded again, so the
@@ -95,10 +95,10 @@ function AdviceQuestion() {
       if (deleting.type === "question") {
         await api(path, { method: "DELETE" });
         // The board shows this message once.
-        navigate("/advice", { state: { message: "Your question was deleted." } });
+        navigate("/discussion", { state: { message: "Your question was deleted." } });
         return;
       }
-      await api(`/api/answers/${deleting.id}`, { method: "DELETE" });
+      await api(`/api/discussion/answers/${deleting.id}`, { method: "DELETE" });
       setDeleting(null);
       await refresh();
     } catch (err) {
@@ -117,7 +117,7 @@ function AdviceQuestion() {
     return (
       <div>
         <p className="error-message">{loadError}</p>
-        <Link to="/advice">Back to all questions</Link>
+        <Link to="/discussion">Back to all questions</Link>
       </div>
     );
   }
@@ -127,7 +127,7 @@ function AdviceQuestion() {
 
   return (
     <div className="advice-question">
-      <Link to="/advice" className="back-link">
+      <Link to="/discussion" className="back-link">
         ← All questions
       </Link>
 
@@ -168,7 +168,7 @@ function AdviceQuestion() {
                   <PostActions
                     post={answer}
                     kind="answer"
-                    reportPath={`/api/answers/${answer.id}/report`}
+                    reportPath={`/api/discussion/answers/${answer.id}/report`}
                     onReported={() => updateAnswer(answer.id, { reported_by_me: true })}
                     onDelete={() => openDelete({ type: "answer", id: answer.id })}
                   />

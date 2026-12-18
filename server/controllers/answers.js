@@ -13,9 +13,11 @@ import { parseId } from "../utils/ids.js";
 
 const router = express.Router();
 
-// Mounted at /api/answers: things done to one answer on the Expert Advice
-// board. All of them need a login. (Answers are read with their question at
-// GET /api/questions/:id, and posted at POST /api/questions/:id/answers.)
+// Mounted at /api/discussion/answers: things done to one answer on the
+// Expert Advice board. All of them need a login. (Answers are read with their
+// question at GET /api/discussion/:id, and posted at
+// POST /api/discussion/:id/answers.) server.js mounts this router before the
+// questions one, so "answers" in the URL isn't taken for a question id.
 router.use(requireAuth);
 
 // Finds the answer named in the URL. Returns { id, user_id, question_id }, or
@@ -35,7 +37,7 @@ async function findAnswerOrRespond(req, res) {
   return { id: answerId, user_id: answer.user_id, question_id: answer.question_id };
 }
 
-// DELETE /api/answers/:id
+// DELETE /api/discussion/answers/:id
 // Deletes the user's own answer for good. Someone else's is refused (403);
 // admins remove posts instead.
 router.delete("/:id", async (req, res) => {
@@ -54,7 +56,7 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// POST /api/answers/:id/vote
+// POST /api/discussion/answers/:id/vote
 // Upvotes an answer. Upvoting it again changes nothing. You can't upvote
 // your own answer. Returns the new count.
 router.post("/:id/vote", async (req, res) => {
@@ -74,7 +76,7 @@ router.post("/:id/vote", async (req, res) => {
   }
 });
 
-// DELETE /api/answers/:id/vote
+// DELETE /api/discussion/answers/:id/vote
 // Takes back the user's upvote (nothing happens if they hadn't upvoted).
 // Returns the new count.
 router.delete("/:id/vote", async (req, res) => {
@@ -91,7 +93,7 @@ router.delete("/:id/vote", async (req, res) => {
   }
 });
 
-// POST /api/answers/:id/report
+// POST /api/discussion/answers/:id/report
 // Body: { reason? }. Reports an answer to the admins. Each person can report
 // an answer once, and not their own.
 router.post("/:id/report", async (req, res) => {

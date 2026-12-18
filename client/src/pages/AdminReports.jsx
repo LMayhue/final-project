@@ -31,7 +31,7 @@ function AdminReports() {
 function ReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const view = VIEWS[searchParams.get("view")] ? searchParams.get("view") : "open";
-  const { data, error, loading, reload } = useApiData(`/api/admin/reports?view=${view}`);
+  const { data, error, loading, reload } = useApiData(`/api/admin/discussion/reports?view=${view}`);
   const [message, setMessage] = useState("");
 
   function chooseView(name) {
@@ -47,7 +47,7 @@ function ReportsPage() {
 
   return (
     <div>
-      <Link to="/advice" className="back-link">
+      <Link to="/discussion" className="back-link">
         ← Expert Advice board
       </Link>
       <div className="queue-heading">
@@ -104,7 +104,7 @@ function ReportedPost({ post, view, onDone }) {
 
   const kind = post.type === "question" ? "Question" : "Answer";
   // The server's route uses "questions" / "answers".
-  const postPath = `/api/admin/reports/${post.type}s/${post.id}`;
+  const postPath = `/api/admin/discussion/reports/${post.type}s/${post.id}`;
 
   async function act(action, doneText) {
     setBusy(true);
@@ -140,7 +140,7 @@ function ReportedPost({ post, view, onDone }) {
         {post.type === "answer" ? "Answer to " : ""}
         {/* Removed posts aren't on the board, so the link would only find "not found". */}
         {view === "open" ? (
-          <Link to={`/advice/${post.question_id}`}>{post.question_title}</Link>
+          <Link to={`/discussion/${post.question_id}`}>{post.question_title}</Link>
         ) : (
           <span>"{post.question_title}"</span>
         )}

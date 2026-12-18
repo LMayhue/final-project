@@ -20,7 +20,7 @@ import { parseId } from "../utils/ids.js";
 
 const router = express.Router();
 
-// Mounted at /api/questions: the Expert Advice board. Anyone, guests included,
+// Mounted at /api/discussion: the Expert Advice board. Anyone, guests included,
 // can read it. Asking, answering, deleting and reporting need a login
 // (requireAuth on those routes). Answers' own routes (delete, upvote, report)
 // are in controllers/answers.js; admins remove posts through
@@ -28,7 +28,7 @@ const router = express.Router();
 //
 // A question an admin removed answers 404 here, the same as a missing one.
 
-// GET /api/questions
+// GET /api/discussion
 // Every question, newest first, with its author, badge and number of answers.
 router.get("/", async (req, res) => {
   try {
@@ -40,7 +40,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-// GET /api/questions/:id
+// GET /api/discussion/:id
 // One question with its answers, most upvoted first. For a logged-in user,
 // is_mine, upvoted_by_me and reported_by_me say what they can still do.
 router.get("/:id", async (req, res) => {
@@ -64,7 +64,7 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// POST /api/questions
+// POST /api/discussion
 // Body: { title, body }. Asks a new question; returns its id.
 router.post("/", requireAuth, async (req, res) => {
   const title = readRequiredText(req.body.title, "Title", MAX_TITLE_LENGTH);
@@ -85,7 +85,7 @@ router.post("/", requireAuth, async (req, res) => {
   }
 });
 
-// DELETE /api/questions/:id
+// DELETE /api/discussion/:id
 // Deletes the user's own question for good, with all of its answers.
 // Someone else's question is refused (403); admins remove posts instead.
 router.delete("/:id", requireAuth, async (req, res) => {
@@ -111,7 +111,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/questions/:id/answers
+// POST /api/discussion/:id/answers
 // Body: { body }. Answers a question; returns the new answer's id.
 router.post("/:id/answers", requireAuth, async (req, res) => {
   const questionId = parseId(req.params.id);
@@ -137,7 +137,7 @@ router.post("/:id/answers", requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/questions/:id/report
+// POST /api/discussion/:id/report
 // Body: { reason? }. Reports a question to the admins. Each person can
 // report a question once, and not their own.
 router.post("/:id/report", requireAuth, async (req, res) => {

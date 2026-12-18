@@ -50,9 +50,11 @@ app.use("/api/staff/orders", staffOrdersController);
 app.use("/api/languages", languagesController);
 app.use("/api/admin/users", adminUsersController);
 app.use("/api/profile", profileController);
-app.use("/api/questions", questionsController);
-app.use("/api/answers", answersController);
-app.use("/api/admin/reports", adminReportsController);
+// The Expert Advice board. /api/discussion/answers comes before
+// /api/discussion, so "answers" isn't read as a question id (/:id).
+app.use("/api/discussion/answers", answersController);
+app.use("/api/discussion", questionsController);
+app.use("/api/admin/discussion/reports", adminReportsController);
 
 // Any other /api URL is a JSON 404, not the React page.
 app.use("/api", apiNotFound);

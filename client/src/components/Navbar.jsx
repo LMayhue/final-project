@@ -78,7 +78,7 @@ function Navbar() {
       >
         <NavLink to="/catalog">Catalog</NavLink>
         {/* "Advice" is short so the bar fits; the page's heading is "Expert Advice". */}
-        <NavLink to="/advice">Advice</NavLink>
+        <NavLink to="/discussion">Advice</NavLink>
         {isStaff && <NavLink to="/queue">Order Queue</NavLink>}
         {isAdmin && <NavLink to="/admin/accounts">Accounts</NavLink>}
         <NavLink to="/contact">Contact</NavLink>

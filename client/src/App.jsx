@@ -45,8 +45,8 @@ function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/profile" element={<Profile />} />
           {/* Expert Advice board (public). */}
-          <Route path="/advice" element={<AdviceBoard />} />
-          <Route path="/advice/:questionId" element={<AdviceQuestion />} />
+          <Route path="/discussion" element={<AdviceBoard />} />
+          <Route path="/discussion/:questionId" element={<AdviceQuestion />} />
           {/* Staff (employees and admins). */}
           <Route path="/queue" element={<OrderQueue />} />
           {/* Admin account management. "new" is matched before :userId,
