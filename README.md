@@ -26,7 +26,8 @@ Stretch features:
 | Profile editing and password change | Done | Done |
 | Automatic deletion of cancelled orders 2 days after cancelling | Done | Done (the order page and cards say when) |
 | Admin management of the language list (add, rename, reorder, hide) | Done | Done (Admin menu → Languages) |
-| Notifications, catalog editor | Not started | Not started |
+| Notifications: in-site notices for order updates and new answers, plus SMS printed to the server console | Done | Done (the count on your name in the navbar, and the Notifications page) |
+| Catalog editor | Not started | Not started |
 
 Beyond the proposal:
 
@@ -170,7 +171,7 @@ Each logged-in user (any role) has their own cart. Every route returns the whole
 | `DELETE /api/cart` | Logged in | — | Empties the cart |
 
 ### Orders (`/api/orders`)
-The logged-in user's **own** orders. Every role (customer, employee, admin) uses these routes the same way; staff work on everyone's orders through `/api/staff/orders` below. Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time. Every order includes `deletes_at`: for a cancelled order, when it will be deleted for good (2 days after `cancelled_at`; see `server/jobs/cancelledOrderCleanup.js`), and `null` for any other order. The staff routes include it too.
+The logged-in user's **own** orders. Every role (customer, employee, admin) uses these routes the same way; staff work on everyone's orders through `/api/staff/orders` below. Statuses are `submitted`, `in_progress`, `ready`, `picked_up` and `cancelled`. Dates are `"YYYY-MM-DD"` in the server's local time. Every order includes `deletes_at`: for a cancelled order, when it will be deleted for good (2 days after `cancelled_at`; see `server/jobs/cancelledOrderCleanup.js`), and `null` for any other order. The staff routes include it too. Placing, cancelling and (on the staff routes) changing the status of an order notify the customer and staff: see "Notifications" below.
 
 | Method and route | Who | Body | Does |
 |---|---|---|---|
@@ -232,6 +233,27 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `POST /api/admin/discussion/reports/:type/:id/restore` | Admin | — | Puts a removed post back on the board. Not removed → 400. |
 | `POST /api/admin/discussion/reports/:type/:id/dismiss` | Admin | — | Dismisses the post's waiting reports and keeps it on the board. Returns `{ dismissed }` (how many). None waiting → 400. |
 
+### Notifications (`/api/notifications`)
+
+The logged-in user's own in-site notices (guests get 401). Nothing here creates a notice: the order and Expert Advice routes do that through `server/notifications/notify.js`:
+
+| Event | Who is told | How |
+|---|---|---|
+| An order is placed | The customer | In-site and SMS ("We got order #12. It will be ready for pickup Fri, Jan 1.") |
+| An order is placed | Every active employee and admin, except the one who placed it | In-site ("New order #12 from alice, for pickup Fri, Jan 1.") |
+| Staff move an order to another status | The customer | In-site and SMS ("Order #12 is ready for pickup.") |
+| An order is cancelled, by the customer or by staff | The customer | In-site and SMS ("You cancelled order #12." / "Order #12 was cancelled by the store. …") |
+| Someone answers a question (not their own) | The person who asked it | In-site only ("bob answered your question "…".") |
+
+A refused change (a bad status, someone else's order) sends nothing, and a failure while notifying is logged without undoing the order change. Each notice is `{ id, message, order_id, question_id, created_at, read }`; it links to at most one order or question, and is deleted with it.
+
+| Route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/notifications` | Logged in | — | `{ notifications, unread }`: your 50 newest notices, newest first, and how many of all your notices are unread. |
+| `GET /api/notifications/unread-count` | Logged in | — | `{ unread }`, for the navbar's count. |
+| `POST /api/notifications/:id/read` | Logged in | — | Marks one of your notices read (again changes nothing). Someone else's or a missing one → 404. Returns `{ unread }`. |
+| `POST /api/notifications/read-all` | Logged in | — | Marks all of yours read. Returns `{ marked, unread: 0 }`. |
+
 ## Project files
 
 ### Root
@@ -266,6 +288,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `migrations/007_sessions_24_hours.sql` | Logins last 24 hours instead of 7 days: changes the `sessions.expires_at` default and shortens sessions that already exist. |
 | `migrations/008_expert_advice.sql` | The Expert Advice board: `questions` and `answers` (each with `removed_at` / `removed_by` for admin removal), `answer_votes` (one upvote per person per answer), and `reports` (on a question or an answer, once per person, resolved by an admin). |
 | `migrations/009_language_names.sql` | Language names, which admins can now add and rename, are unique ignoring case (an index on `LOWER(name)`) and 1–50 characters. |
+| `migrations/010_notification_links.sql` | Lets a notice link to an Expert Advice question (`notifications.question_id`, deleted with the question) as well as an order, and never to both. |
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
@@ -279,12 +302,16 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `controllers/questions.js` | `/api/discussion` routes for the Expert Advice board: list and read questions (public), and ask, delete your own, answer and report (logged in). See "API reference". |
 | `controllers/answers.js` | `/api/discussion/answers` routes (logged in): delete your own answer, upvote or take back an upvote, report. See "API reference". |
 | `controllers/adminReports.js` | `/api/admin/discussion/reports` routes (admins only): list reported or removed posts, and remove, restore or dismiss the reports on one. See "API reference". |
+| `controllers/notifications.js` | `/api/notifications` routes for the logged-in user's own notices: list, unread count, mark one or all read. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages` and `isActiveLanguage` (hidden languages are left out; "No preference" is `language_id = NULL`, not a row). For admins: `listAllLanguages` and `findLanguage` (with `account_count`), `languageNameTaken` (ignoring case), `createLanguage` (at the bottom), `renameLanguage`, `setLanguageActive`, and `moveLanguage`, which swaps a language with its neighbour and renumbers `sort_order` 1, 2, 3… in one transaction. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
 | `models/board.js` | Expert Advice queries: questions, answers, upvotes and reports, plus the admin functions (`listPostsForAdmin`, `removePost` which also resolves the post's reports in one transaction, `restorePost`, `dismissReports`). Each author's badge is worked out in SQL from their role and account type. Removed posts are left out of everything except the admin functions. |
 | `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read); `deleteExpiredCancelledOrders` (deletes orders cancelled more than 2 days ago, with their lines). Every order it returns has `deletes_at`, worked out in SQL from one `CANCELLED_ORDER_LIFETIME` interval. |
+| `models/notifications.js` | Notice queries, always limited to one user's notices: `createNotification`, `notifyActiveStaff` (one notice for every active employee and admin, optionally leaving one out), `listNotifications`, `countUnread`, `markRead` and `markAllRead`. |
+| `notifications/notify.js` | Decides who is told what: `notifyOrderPlaced`, `notifyStatusChanged`, `notifyOrderCancelled` (in-site notice plus SMS for the customer; a notice for staff on new orders) and `notifyNewAnswer` (in-site only, for the asker). The order and Expert Advice controllers call these after saving a change; a failure is logged, never sent back as an error. |
+| `notifications/sms.js` | `sendSms(phone, text)`: text messages, for now printed to the server console as `[SMS to 5551110001] Logan's Plumbing: …`. To send real texts (e.g. with Twilio), write another provider with the same `send(phone, text)` and set it in `provider`; nothing else changes. |
 | `jobs/cancelledOrderCleanup.js` | The 2-day cleanup of cancelled orders. `startCancelledOrderCleanup()` (called by `server.js`) runs `cleanUpCancelledOrders()` once at startup and then every hour; it logs which orders it deleted, and logs a database error instead of crashing the server. |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
@@ -305,7 +332,7 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | File | Contents |
 |---|---|
 | `vite.config.js` | Vite configuration. |
-| `src/main.jsx` | React entry point; wraps the app in the router, the auth provider and the cart-count provider. |
+| `src/main.jsx` | React entry point; wraps the app in the router, the auth provider, the cart-count provider and the notification-count provider. |
 | `src/App.jsx` | Root component; defines the client-side routes (see "Pages" below). |
 | `src/index.css` | All the styles, in one plain CSS file. The copper and slate color scheme, the corner sizes and the heading font are CSS variables in the `:root` block at the top, so every color is set in one place. `@media (max-width: 720px)` rules adjust the layout for phones. |
 | `src/utils/storeInfo.js` | The store's name, address, phone, email, hours and the Contact page text, shared by the Home, Contact and order pages. **Placeholders**: replace them with the real details (the parts marked FILLER are sample text). |
@@ -316,11 +343,13 @@ Admins handle reported posts. Removing a post hides it from the board but keeps 
 | `src/utils/dates.js` | `formatDate` ("Wed, Dec 16"), `formatDateTime` ("Dec 15, 9:42 AM"), `localDateString` (today, or a day counted from today, as "YYYY-MM-DD" in the browser's time zone) and `isSunday`. |
 | `src/contexts/AuthContext.jsx` | Holds the logged-in user for the whole app. Clears it when `api()` reports a 401, so an expired or ended session shows as logged out and pages that need a login go to the login page. Also holds `loginMessage`, a one-time note for the login page (set after a password change). |
 | `src/contexts/CartContext.jsx` | Holds `cartCount`, how many lines are in the logged-in user's cart, for the navbar's cart icon. Loaded when someone logs in; the item page and the Cart page update it from the cart each change returns. |
+| `src/contexts/NotificationContext.jsx` | Holds `unread`, how many of the logged-in user's notices are unread, for the navbar. Checks the server on every page change and once a minute while someone is logged in; the Notifications page sets it from what its requests return. |
 | `src/hooks/useAuth.js` | Hook for reading the auth context. |
 | `src/hooks/useCart.js` | Hook for reading the cart count: `{ cartCount, setCartCount }`. |
+| `src/hooks/useNotifications.js` | Hook for reading the unread notification count: `{ unread, setUnread }`. |
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
 | `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading, reload }`. `reload()` loads it again (the Order Queue's Refresh button). |
-| `src/components/Navbar.jsx` | Navigation bar on every page. "Logan's Plumbing" on the left (the small elbow logo on narrow screens) links to the home page. Shows links for the user's role (everyone gets Catalog, Advice and Contact) and highlights the current page. Admins get an **Admin ▾** menu with the admin pages (Accounts, Languages), underlined on any `/admin` page. Logged-in users get a cart icon with the number of lines in their cart (0 included), and their name ("Hi, AdminUser ▾") opens a menu with Settings (`/profile`), My Orders and Log out. Both menus are one `NavMenu` component: they close on picking an item, a click elsewhere or Esc. On phones and narrow windows (820px and under) the links fold behind a Menu button, the cart icon stays in the top bar, and "Admin" and the name are rows in the opened menu that show or hide their items under them. |
+| `src/components/Navbar.jsx` | Navigation bar on every page. "Logan's Plumbing" on the left (the small elbow logo on narrow screens) links to the home page. Shows links for the user's role (everyone gets Catalog, Advice and Contact) and highlights the current page. Admins get an **Admin ▾** menu with the admin pages (Accounts, Languages), underlined on any `/admin` page. Logged-in users get a cart icon with the number of lines in their cart (0 included), and their name ("Hi, AdminUser ▾") opens a menu with Notifications, Settings (`/profile`), My Orders and Log out. When they have unread notices, a copper count sits on the corner of their name and next to Notifications in the menu (on phones, on the Menu button too while the menu is closed). Both menus are one `NavMenu` component: they close on picking an item, a click elsewhere or Esc. On phones and narrow windows (820px and under) the links fold behind a Menu button, the cart icon stays in the top bar, and "Admin" and the name are rows in the opened menu that show or hide their items under them. |
 | `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed; a cancelled order also says when it will be deleted. Used by My Orders and the Order Queue, which also shows the customer's username, phone and language (`showCustomer`). |
 | `src/components/StaffOnly.jsx` | Wraps the staff pages: guests go to the login page, customers see "Only store staff can see the order queue.", and only employees and admins get the page (the server checks too). |
 | `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
@@ -353,6 +382,7 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/discussion/new` | `AdviceAsk.jsx` | Logged in (any role) | Ask a question: Question (up to 150 characters) and Details (up to 2,000), with counters. **Post question** opens the new question's page (Back from there goes to the board, not this form); **Cancel** goes back to the board. Guests are sent to the login page, which brings them back here. |
 | `/discussion/:questionId` | `AdviceQuestion.jsx` | Everyone | One question with its answers, most upvoted first, each with its author and date and the author's badge in its top right corner (line breaks people typed are kept). Logged-in users can answer with **Answer this question** at the bottom, which opens the answer box (Post answer or Cancel; it closes again after posting); upvote someone else's answer or take the upvote back (the ▲ button turns copper; guests and your own answers show only the count); **Report** someone else's question or answer, with an optional reason ("Reported. An admin will take a look." afterwards); and **Delete** their own question or answer, which asks once more in a dialog. Deleting your question goes back to the board with "Your question was deleted." |
 | `/profile` | `Profile.jsx` | Logged in (any role) | Your own account: username, role and account type (never editable here) and when you joined. Customers edit their phone, email and language and press **Save** at the bottom; employees and admins see their details read only, since an admin manages them. **Change password** (everyone): current password, then the new one typed twice; afterwards every device is logged out, this one too, the login page says "Your password was changed. Please log in with your new password.", and logging in again returns here. |
+| `/notifications` | `Notifications.jsx` | Logged in (any role) | Your 50 newest notices (name menu → Notifications), newest first. Unread ones have a copper edge, a dot and bold text. Tapping one marks it read and opens its order or question; **Mark all as read** (shown while any are unread) clears the rest. |
 | `/queue` | `OrderQueue.jsx` | Employees and admins | Every order as cards with the customer's username, phone and language, grouped by pickup day: "Overdue" (unfinished orders whose pickup day has passed) first, then "Today", "Tomorrow" and later days, each with a count. Opens on orders still to do (Submitted, In Progress, Ready); the Status menu shows one status, Picked Up or Cancelled (most recent day first), or all orders, and is kept in the URL (`?view=`). Refresh reloads the list. Tapping a card opens the order page, where the status is changed. |
 | `/admin/accounts` | `AdminAccounts.jsx` | Admins | Every account as cards, sorted by username: search (username, email or phone), Role and Status (active / deactivated) filters, all kept in the URL so Back returns to the same list. "New account" button. |
 | `/admin/languages` | `AdminLanguages.jsx` | Admins | The languages accounts choose from (Admin menu → Languages), in menu order, each with how many accounts chose it. **Add a language** (it goes to the bottom); ▲ / ▼ to move one up or down; **Rename** (a box with Save and Cancel); **Hide** / **Show**. A hidden language is greyed out with a "Hidden" badge: it's no longer offered, but accounts that chose it keep it. Other roles see "Only admins can manage languages." |
@@ -372,6 +402,6 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
   - Staff work on everyone's orders at `/api/staff/orders` (list, view, `PATCH /api/staff/orders/:id/status`, cancel).
 
   Each router checks one set of permissions and cancel rules, so customer and staff rules can't get mixed up.
-- **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), and `GET /api/languages` (the language menu for account forms).
+- **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), `GET /api/languages` (the language menu for account forms), and `/api/notifications` (reading and marking the in-site notices, a stretch feature). Notices also go to the person who asked an Expert Advice question when someone answers it.
 - **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006). This wasn't in the proposal.
 - **Expert Advice board.** A question-and-answer board (migration 008, `/api/discussion`, `/api/discussion/answers`, `/api/admin/discussion/reports`) wasn't in the proposal. Answers from business and city accounts get a "Verified expert" badge, and answers from staff get "Store staff". Answers can be upvoted, questions and answers can be reported, and admins can remove reported posts.

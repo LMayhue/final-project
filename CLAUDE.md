@@ -40,6 +40,7 @@ server/
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
   controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/...; the Expert Advice board: /api/discussion, /api/discussion/answers, /api/admin/discussion/reports)
   models/              all SQL lives here; controllers call model functions
+  notifications/       notify.js (who is told what, called by the order and board controllers after a change saves; never throws) and sms.js (sendSms: console provider, swappable for a real one)
   jobs/                work the server runs on a timer: cancelledOrderCleanup.js (deletes orders cancelled 2+ days ago, at startup and hourly)
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
   utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules), orderRules.js (cancel rules)
@@ -50,7 +51,7 @@ client/src/
   main.jsx, App.jsx    entry point and client-side routes
   pages/               one component per route
   components/          shared UI (AdminOnly / StaffOnly wrap admin and staff pages; ConfirmDialog is the one <dialog> confirmation for deactivate/delete; LanguageSelect is the one language menu; Navbar's NavMenu is the drop-down used by the "Admin" and name menus)
-  contexts/, hooks/    auth and cart-count contexts, useAuth, useCart, useRequireUser, useApiData (load a GET route)
+  contexts/, hooks/    auth, cart-count and unread-notification-count contexts, useAuth, useCart, useNotifications, useRequireUser, useApiData (load a GET route)
   utils/api.js         api(path, { method, body }): every fetch goes through it; throws Error with the server's { error } message
   utils/storeInfo.js   the store's details and Contact page text (placeholders), shared by Home, Contact and order pages
   index.css            all styles, plain CSS (no framework); phone rules under @media (max-width: 720px), except the navbar's at 820px
@@ -113,7 +114,8 @@ These rules come from the original project's design doc and apply unchanged.
 - Authors can delete their own questions and answers but never edit them. Deleting a question deletes its answers.
 - Admins remove posts (reported or not): a removed post is hidden everywhere on the board but kept in the database, and can be restored. Admins can also dismiss reports and keep the post. A removed question hides its answers.
 
-**Notifications (stretch):** a customer gets SMS plus an in-site notification when they submit an order, on every status change, and on any cancellation. Staff get an in-site notification for each new order. SMS is printed to the server console, behind an interface so a real provider (e.g. Twilio) can be added later.
+**Notifications (stretch, built: `/api/notifications`, page `/notifications`):** a customer gets SMS plus an in-site notification when they submit an order, on every status change, and on any cancellation. Staff (active employees and admins) get an in-site notification for each new order, except the one who placed it. The asker of an Expert Advice question gets an in-site notification (no SMS) when someone else answers it. SMS is printed to the server console, behind an interface (`server/notifications/sms.js`) so a real provider (e.g. Twilio) can be added later.
+- A notice links to at most one order or question and is deleted with it. Clicking one marks it read and opens it; "Mark all as read" clears the rest. The unread count sits on the navbar's name menu and is checked on every page change and once a minute.
 
 ## Code conventions
 
