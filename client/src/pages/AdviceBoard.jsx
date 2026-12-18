@@ -2,24 +2,18 @@ import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useApiData } from "../hooks/useApiData";
-import { api } from "../utils/api";
 import { formatDateTime } from "../utils/dates";
 import AuthorBadge from "../components/AuthorBadge";
 
-// The same limits as the server (server/utils/postText.js).
-const MAX_TITLE = 150;
-const MAX_BODY = 2000;
-
 // /discussion: the Expert Advice board. Anyone can read it, guests included.
-// Logged-in users get an "Ask a question" button that opens the form at the
-// top; posting a question opens its page. Each question is a card linking to
-// its own page (AdviceQuestion.jsx), newest first.
+// Logged-in users get an "Ask a question" button that opens the Ask page
+// (/discussion/new, AdviceAsk.jsx). Each question is a card linking to its
+// own page (AdviceQuestion.jsx), newest first.
 function AdviceBoard() {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const { data, error, loading } = useApiData("/api/discussion");
-  const [asking, setAsking] = useState(false);
 
   // A message passed from another page, e.g. after deleting your question.
   // It's kept in this state and cleared from the browser's history entry, so
@@ -30,10 +24,6 @@ function AdviceBoard() {
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location, navigate]);
-
-  function handlePosted(questionId) {
-    navigate(`/discussion/${questionId}`);
-  }
 
   return (
     <div>
@@ -47,10 +37,10 @@ function AdviceBoard() {
               Reports
             </Link>
           )}
-          {user && !asking && (
-            <button type="button" className="btn btn-primary" onClick={() => setAsking(true)}>
+          {user && (
+            <Link to="/discussion/new" className="btn btn-primary">
               Ask a question
-            </button>
+            </Link>
           )}
         </div>
       </div>
@@ -71,82 +61,12 @@ function AdviceBoard() {
         </p>
       )}
 
-      {asking && <AskForm onPosted={handlePosted} onCancel={() => setAsking(false)} />}
       {message && <p className="success-message">{message}</p>}
 
       {loading && <p>Loading questions...</p>}
       {error && <p className="error-message">{error}</p>}
       {data && <QuestionList questions={data.questions} />}
     </div>
-  );
-}
-
-// The "Ask a question" form: a title and the details.
-function AskForm({ onPosted, onCancel }) {
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError("");
-    if (!title.trim()) return setError("Please give your question a title.");
-    if (!body.trim()) return setError("Please add some details.");
-
-    setSaving(true);
-    try {
-      const data = await api("/api/discussion", { method: "POST", body: { title, body } });
-      onPosted(data.question.id);
-    } catch (err) {
-      setError(err.message);
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form className="account-section ask-form" onSubmit={handleSubmit}>
-      <h3>Ask a question</h3>
-      <div className="form-group">
-        <label htmlFor="ask-title">Question</label>
-        <input
-          id="ask-title"
-          type="text"
-          maxLength={MAX_TITLE}
-          placeholder="e.g. Which glue joins PVC to ABS?"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-        />
-        <span className="hint">
-          {title.length} / {MAX_TITLE} characters
-        </span>
-      </div>
-      <div className="form-group">
-        <label htmlFor="ask-body">Details</label>
-        <textarea
-          id="ask-body"
-          rows="5"
-          maxLength={MAX_BODY}
-          placeholder="Sizes, materials, what you've tried..."
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          required
-        />
-        <span className="hint">
-          {body.length} / {MAX_BODY} characters
-        </span>
-      </div>
-      {error && <p className="error-message">{error}</p>}
-      <div className="form-actions">
-        <button type="submit" className="btn btn-primary" disabled={saving}>
-          {saving ? "Posting..." : "Post question"}
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={saving}>
-          Cancel
-        </button>
-      </div>
-    </form>
   );
 }
 

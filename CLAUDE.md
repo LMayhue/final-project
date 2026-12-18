@@ -103,7 +103,7 @@ These rules come from the original project's design doc and apply unchanged.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Size | ⅛" | ¼" | ⅜" | ½" | ¾" | 1" | 1¼" | 1½" | 2" | 2½" | 3" | 4" | 5" (unused) | 6" |
 
-**Expert Advice board** (beyond the proposal; `docs/features_to_add.md`):
+**Expert Advice board** (beyond the proposal; `docs/features_to_add.md`; pages `/discussion`, `/discussion/new`, `/discussion/:id`, admin `/admin/reports`):
 - Anyone, guests included, can read questions and answers. Asking, answering, upvoting and reporting need a login.
 - Badges come from the author's account: employees and admins get "Store staff"; customers with account type `business` or `city` get "Verified expert". There's no separate expert flag.
 - Answers can be upvoted (once per person, not your own). Questions and answers can be reported (once per person, not your own, with an optional reason).
