@@ -161,10 +161,12 @@ function QuestionList({ questions }) {
       {questions.map((question) => (
         <li key={question.id}>
           <Link to={`/advice/${question.id}`} className="order-card question-card">
-            <strong className="question-card-title">{question.title}</strong>
-            <span className="question-card-author">
-              {question.author_username} <AuthorBadge badge={question.author_badge} />
+            {/* The title, with the author's badge in the top right corner. */}
+            <span className="post-top">
+              <AuthorBadge badge={question.author_badge} />
+              <strong className="question-card-title">{question.title}</strong>
             </span>
+            <span className="question-card-author">{question.author_username}</span>
             <span className="hint">
               {question.answer_count === 1 ? "1 answer" : `${question.answer_count} answers`}
               {" · "}Asked {formatDateTime(question.created_at)}

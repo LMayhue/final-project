@@ -1400,6 +1400,19 @@ h2 {
   color: var(--slate);
 }
 
+/* The author's badge in a post's top right corner. It floats, so the title or
+   answer text wraps around it and uses the full width below it (on a phone a
+   long answer would otherwise be squeezed into a narrow column). The badge
+   comes first in the HTML, as a float must. flow-root keeps the float inside. */
+.post-top {
+  display: flow-root;
+}
+
+.post-top .author-badge {
+  float: right;
+  margin: 0.2rem 0 0.25rem 0.75rem;
+}
+
 /* The question page */
 .back-link {
   display: inline-block;
@@ -1414,7 +1427,7 @@ h2 {
 .post-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline; /* the name and the smaller date on one line */
   gap: 0.25rem 0.6rem;
   margin-bottom: 0.5rem;
 }

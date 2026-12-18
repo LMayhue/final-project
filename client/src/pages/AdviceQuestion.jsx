@@ -132,7 +132,11 @@ function AdviceQuestion() {
       </Link>
 
       <article className="account-section post">
-        <h2 className="post-title">{question.title}</h2>
+        {/* The author's badge sits in the top right corner. */}
+        <div className="post-top">
+          <AuthorBadge badge={question.author_badge} />
+          <h2 className="post-title">{question.title}</h2>
+        </div>
         <PostMeta post={question} verb="Asked" />
         <p className="post-body">{question.body}</p>
         {user && (
@@ -153,7 +157,10 @@ function AdviceQuestion() {
         <ul className="order-list">
           {answers.map((answer) => (
             <li key={answer.id} className="account-section post answer">
-              <p className="post-body">{answer.body}</p>
+              <div className="post-top">
+                <AuthorBadge badge={answer.author_badge} />
+                <p className="post-body">{answer.body}</p>
+              </div>
               <PostMeta post={answer} verb="Answered" />
               <div className="answer-footer">
                 <VoteButton answer={answer} loggedIn={Boolean(user)} onToggle={toggleVote} />
@@ -216,13 +223,12 @@ function AdviceQuestion() {
   );
 }
 
-// "AdminUser [Store staff]  Asked Dec 17, 5:19 PM". On a phone the date can
-// wrap onto its own line.
+// "AdminUser  Asked Dec 17, 5:19 PM". (The author's badge is in the post's
+// top right corner, not here.) On a phone the date can wrap onto its own line.
 function PostMeta({ post, verb }) {
   return (
     <p className="post-meta">
       <span className="post-author">{post.author_username}</span>
-      <AuthorBadge badge={post.author_badge} />
       <span className="hint">
         {verb} {formatDateTime(post.created_at)}
       </span>
@@ -373,13 +379,13 @@ function AnswerForm({ questionPath, onPosted, onCancel }) {
           maxLength={MAX_ANSWER}
           value={body}
           onChange={(e) => setBody(e.target.value)}
+          autoFocus
           required
         />
         <span className="hint">
           {body.length} / {MAX_ANSWER} characters
         </span>
       </div>
-          autoFocus
       {error && <p className="error-message">{error}</p>}
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={saving}>
