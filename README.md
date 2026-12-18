@@ -26,6 +26,12 @@ Stretch features:
 | Profile editing and password change | Done | Done |
 | Notifications, language management, automatic deletion of cancelled orders, catalog editor | Not started | Not started |
 
+Beyond the proposal:
+
+| Feature | Server API | React pages |
+|---|---|---|
+| Expert Advice board: questions, answers, upvotes, reports, admin removal | Done | Done |
+
 Custom cut lengths for pipe already work in the cart and orders API.
 
 ## Setup
@@ -182,7 +188,35 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `POST /api/admin/users/:id/password` | Admin | `{ password }` | Sets a new password the admin chose (same rules as registration) and logs the account out on every device. Returns `{ message }`. |
 | `POST /api/admin/users/:id/deactivate` | Admin | `{ confirm: true }` | The account can't log in and is logged out everywhere; its orders and data stay. Refused without `confirm: true` (the second confirmation) and for your own account. Returns `{ user }`. |
 | `POST /api/admin/users/:id/reactivate` | Admin | — | Lets a deactivated account log in again. Returns `{ user }`. |
-| `DELETE /api/admin/users/:id` | Admin | `{ confirm: true }` | Deletes the account with all its orders, cart and sessions. Can't be undone. Refused without `confirm: true` and for your own account. Returns `{ message, deleted_orders }`. |
+| `DELETE /api/admin/users/:id` | Admin | `{ confirm: true }` | Deletes the account with all its orders, cart, sessions and Expert Advice posts. Can't be undone. Refused without `confirm: true` and for your own account. Returns `{ message, deleted_orders }`. |
+
+### Expert Advice (`/api/discussion`)
+
+A board where users ask questions and others answer them. Anyone can read it; everything else needs a login. Each question and answer has an `author_badge`, worked out from the author's account: `"staff"` for employees and admins, `"expert"` for customers whose account type an admin set to business or city, and `null` for personal accounts. Posts an admin removed don't appear, and their routes answer 404 as if they didn't exist (a removed question hides its answers too). Titles are at most 150 characters, question details and answers at most 2,000, and report reasons at most 300. Questions are `/api/discussion/:id`; answers have their own routes under `/api/discussion/answers/:id` (`server.js` mounts those first, so `answers` is never read as a question id).
+
+| Route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/discussion` | Everyone | — | `{ questions }`, newest first: `id, title, created_at, author_username, author_badge, answer_count`. |
+| `GET /api/discussion/:id` | Everyone | — | `{ question }` with `body`, `is_mine`, `reported_by_me` and its `answers`, most upvoted first, each with `upvotes`, `is_mine`, `upvoted_by_me`, `reported_by_me`. For guests the `_mine` / `_by_me` fields are `false`. |
+| `POST /api/discussion` | Logged in | `{ title, body }` | Asks a question. Both are trimmed and required. Returns 201 `{ question: { id } }`. |
+| `DELETE /api/discussion/:id` | The author | — | Deletes your own question for good, with its answers. Someone else's → 403. Returns `{ deleted: true }`. |
+| `POST /api/discussion/:id/answers` | Logged in | `{ body }` | Answers a question. Returns 201 `{ answer: { id } }`. |
+| `POST /api/discussion/:id/report` | Logged in | `{ reason? }` | Reports a question to the admins. Not your own (400), and once per person (409). Returns 201. |
+| `DELETE /api/discussion/answers/:id` | The author | — | Deletes your own answer for good. Someone else's → 403. |
+| `POST /api/discussion/answers/:id/vote` | Logged in | — | Upvotes an answer (again changes nothing). Not your own (400). Returns `{ upvotes, upvoted_by_me: true }`. |
+| `DELETE /api/discussion/answers/:id/vote` | Logged in | — | Takes back your upvote. Returns `{ upvotes, upvoted_by_me: false }`. |
+| `POST /api/discussion/answers/:id/report` | Logged in | `{ reason? }` | Reports an answer, with the same rules as reporting a question. |
+
+### Admin reports (`/api/admin/discussion/reports`)
+
+Admins handle reported posts. Removing a post hides it from the board but keeps it in the database, so it can be restored. In the routes below, `:type` is `questions` or `answers`.
+
+| Route | Who | Body | Does |
+|---|---|---|---|
+| `GET /api/admin/discussion/reports?view=open` | Admin | — | `{ posts }` with reports still waiting, newest report first. Each post has `type` (`question` / `answer`), `id`, `question_id`, `question_title`, `body`, `author_username`, `open_report_count` and the `reasons` given. `view=removed` lists removed posts instead. Answers to a removed question are left out of both lists until the question is restored, since they're hidden with it. |
+| `POST /api/admin/discussion/reports/:type/:id/remove` | Admin | — | Hides the post and resolves its waiting reports. Works on any post, reported or not. Already removed → 400. |
+| `POST /api/admin/discussion/reports/:type/:id/restore` | Admin | — | Puts a removed post back on the board. Not removed → 400. |
+| `POST /api/admin/discussion/reports/:type/:id/dismiss` | Admin | — | Dismisses the post's waiting reports and keeps it on the board. Returns `{ dismissed }` (how many). None waiting → 400. |
 
 ## Project files
 
@@ -216,6 +250,7 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `migrations/005_case_insensitive_username_email.sql` | Makes usernames unique ignoring case (`Logan` and `logan` can't both exist), lets accounts share an email, and indexes emails for case-insensitive lookup. |
 | `migrations/006_item_images.sql` | Adds `items.image_file`: an optional picture file name (see "Item pictures"). |
 | `migrations/007_sessions_24_hours.sql` | Logins last 24 hours instead of 7 days: changes the `sessions.expires_at` default and shortens sessions that already exist. |
+| `migrations/008_expert_advice.sql` | The Expert Advice board: `questions` and `answers` (each with `removed_at` / `removed_by` for admin removal), `answer_votes` (one upvote per person per answer), and `reports` (on a question or an answer, once per person, resolved by an admin). |
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants. |
@@ -225,16 +260,21 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes for the logged-in user's own orders (any role; guests get 401): pickup window, place an order, list and view their orders, cancel by the customer rules. Checks the pickup date and ownership. See "API reference". |
 | `controllers/staffOrders.js` | `/api/staff/orders` routes (employees and admins only): every order with customer details, change status one step at a time, cancel by the staff rules. See "API reference". |
-| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions and notifications). |
+| `controllers/questions.js` | `/api/discussion` routes for the Expert Advice board: list and read questions (public), and ask, delete your own, answer and report (logged in). See "API reference". |
+| `controllers/answers.js` | `/api/discussion/answers` routes (logged in): delete your own answer, upvote or take back an upvote, report. See "API reference". |
+| `controllers/adminReports.js` | `/api/admin/discussion/reports` routes (admins only): list reported or removed posts, and remove, restore or dismiss the reports on one. See "API reference". |
+| `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries. Only active items and variants are returned; items with no active variants are left out. |
 | `models/languages.js` | Language queries: `listActiveLanguages`, `isActiveLanguage`. Hidden languages are left out; "No preference" is `language_id = NULL`, not a row. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant or item was hidden are kept and marked `available: false`. |
+| `models/board.js` | Expert Advice queries: questions, answers, upvotes and reports, plus the admin functions (`listPostsForAdmin`, `removePost` which also resolves the post's reports in one transaction, `restorePost`, `dismissReports`). Each author's badge is worked out in SQL from their role and account type. Removed posts are left out of everything except the admin functions. |
 | `models/orders.js` | Order queries. `createOrderFromCart` creates the order, copies the cart into `order_items` and empties the cart in one transaction. `listOrdersForUser` and `listAllOrders` (the staff queue); `findOrderById` and `listOrderItems` for one order; `updateOrderStatus` and `cancelOrder` (each only changes the order if its status hasn't changed since it was read). |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
 | `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
 | `utils/orderRules.js` | The cancel rules shared by both order controllers: `CUSTOMER_CANCELLABLE`, `STAFF_CANCELLABLE`, and `cancelProblem` (the error message, or `null` if the order can be cancelled). |
+| `utils/postText.js` | Text limits for the Expert Advice board (`MAX_TITLE_LENGTH`, `MAX_BODY_LENGTH`, `MAX_REASON_LENGTH`, matching migration 008) and the checks `readRequiredText` and `readReason`, which each return `{ value }` (trimmed) or `{ error }`. |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
 | `utils/accountFields.js` | `checkEmail`, `checkPhone`, `checkLanguage`: account field checks shared by admin account management and profile editing. Each returns `{ value }` or `{ error }`. |
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
@@ -263,15 +303,16 @@ Admins only: employees and customers get 403, guests 401. User objects are `{ id
 | `src/hooks/useCart.js` | Hook for reading the cart count: `{ cartCount, setCartCount }`. |
 | `src/hooks/useRequireUser.js` | Hook for pages that need login; sends guests to the login page, which brings them back afterwards. |
 | `src/hooks/useApiData.js` | Hook that loads a GET route when a page shows: `{ data, error, loading, reload }`. `reload()` loads it again (the Order Queue's Refresh button). |
-| `src/components/Navbar.jsx` | Navigation bar on every page. "Logan's Plumbing" on the left (the small elbow logo on narrow screens) links to the home page. Shows links for the user's role and highlights the current page. Logged-in users get a cart icon with the number of lines in their cart (0 included), and their name ("Hi, AdminUser ▾") opens a menu with Settings (`/profile`), My Orders and Log out; it closes on a click elsewhere or Esc. On phones and narrow windows (800px and under) the links fold behind a Menu button, the cart icon stays in the top bar, and the name is a row in the opened menu that shows or hides its items under it. |
+| `src/components/Navbar.jsx` | Navigation bar on every page. "Logan's Plumbing" on the left (the small elbow logo on narrow screens) links to the home page. Shows links for the user's role (everyone gets Catalog, Advice and Contact) and highlights the current page. Logged-in users get a cart icon with the number of lines in their cart (0 included), and their name ("Hi, AdminUser ▾") opens a menu with Settings (`/profile`), My Orders and Log out; it closes on a click elsewhere or Esc. On phones and narrow windows (820px and under) the links fold behind a Menu button, the cart icon stays in the top bar, and the name is a row in the opened menu that shows or hides its items under it. |
 | `src/components/OrderCard.jsx` | One order as a tappable card linking to its page: number, status badge, pickup date, item count and when it was placed. Used by My Orders and the Order Queue, which also shows the customer's username, phone and language (`showCustomer`). |
 | `src/components/StaffOnly.jsx` | Wraps the staff pages: guests go to the login page, customers see "Only store staff can see the order queue.", and only employees and admins get the page (the server checks too). |
 | `src/components/StoreHours.jsx` | The store's hours as a small table, shared by Home and Contact. |
-| `src/components/AdminOnly.jsx` | Wraps the admin pages: guests go to the login page, other roles see "Only admins can manage accounts.", and only admins get the page (the server checks too). |
+| `src/components/AuthorBadge.jsx` | The author's badge on Expert Advice posts, shown in each question's and answer's top right corner, from the server's `author_badge`: "✓ Verified expert" (green) or "Store staff" (slate), or nothing. |
+| `src/components/AdminOnly.jsx` | Wraps the admin pages: guests go to the login page, other roles see a message ("Only admins can manage accounts." unless the page passes its own `message`), and only admins get the page (the server checks too). |
 | `src/components/AccountCard.jsx` | One account as a tappable card in the admin list: username, role and account type, a Deactivated badge, phone, email and order count. |
 | `src/components/AccountFields.jsx` | The phone, email, role, account type (customers only) and language fields, shared by the New account form and the account page. |
 | `src/components/NewPasswordFields.jsx` | "New password" and "Type it again" boxes, for creating an account, resetting a password (admins) and changing your own (Profile). |
-| `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account. Esc or Cancel closes it; only its confirm button sends the request. |
+| `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account, and before deleting your own question or answer on the Expert Advice board. Esc or Cancel closes it; only its confirm button sends the request. |
 | `src/pages/` | One component per route (see "Pages" below). |
 | `src/assets/` | Images. `logo.svg` is the full logo (a copper pipe elbow around "LP", with the store name) on the Home page; `logo-mark.svg` is just the elbow and LP, in lighter colors for the dark navbar, shown there instead of the name on narrow screens. |
 | `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
@@ -290,11 +331,15 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/orders` | `MyOrders.jsx` | Logged in (any role) | The user's own orders as cards: "Active orders" (Submitted, In Progress, Ready; soonest pickup first; Ready shows "Ready for pickup") then "Past orders" (Picked Up, Cancelled; newest first). Each card opens the order. With no orders, a link to the catalog. |
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
+| `/discussion` | `AdviceBoard.jsx` | Everyone | The Expert Advice board (navbar link "Advice"): every question as a card, newest first, with its author, badge (in the card's top right corner), number of answers and when it was asked; each card links to `/discussion/:id`. Logged-in users get **Ask a question**, which opens `/discussion/new`. Guests see a "Log in to ask or answer a question" link that comes back here. Admins also get a **Reports** button (the admin Reports page). |
+| `/discussion/new` | `AdviceAsk.jsx` | Logged in (any role) | Ask a question: Question (up to 150 characters) and Details (up to 2,000), with counters. **Post question** opens the new question's page (Back from there goes to the board, not this form); **Cancel** goes back to the board. Guests are sent to the login page, which brings them back here. |
+| `/discussion/:questionId` | `AdviceQuestion.jsx` | Everyone | One question with its answers, most upvoted first, each with its author and date and the author's badge in its top right corner (line breaks people typed are kept). Logged-in users can answer with **Answer this question** at the bottom, which opens the answer box (Post answer or Cancel; it closes again after posting); upvote someone else's answer or take the upvote back (the ▲ button turns copper; guests and your own answers show only the count); **Report** someone else's question or answer, with an optional reason ("Reported. An admin will take a look." afterwards); and **Delete** their own question or answer, which asks once more in a dialog. Deleting your question goes back to the board with "Your question was deleted." |
 | `/profile` | `Profile.jsx` | Logged in (any role) | Your own account: username, role and account type (never editable here) and when you joined. Customers edit their phone, email and language and press **Save** at the bottom; employees and admins see their details read only, since an admin manages them. **Change password** (everyone): current password, then the new one typed twice; afterwards every device is logged out, this one too, the login page says "Your password was changed. Please log in with your new password.", and logging in again returns here. |
 | `/queue` | `OrderQueue.jsx` | Employees and admins | Every order as cards with the customer's username, phone and language, grouped by pickup day: "Overdue" (unfinished orders whose pickup day has passed) first, then "Today", "Tomorrow" and later days, each with a count. Opens on orders still to do (Submitted, In Progress, Ready); the Status menu shows one status, Picked Up or Cancelled (most recent day first), or all orders, and is kept in the URL (`?view=`). Refresh reloads the list. Tapping a card opens the order page, where the status is changed. |
 | `/admin/accounts` | `AdminAccounts.jsx` | Admins | Every account as cards, sorted by username: search (username, email or phone), Role and Status (active / deactivated) filters, all kept in the URL so Back returns to the same list. "New account" button. |
 | `/admin/accounts/new` | `AdminAccountNew.jsx` | Admins | Create an account with any role: username (can't be changed later), password typed twice, phone, email, role, account type for customers, language. Opens the new account's page. |
 | `/admin/accounts/:userId` | `AdminAccountDetail.jsx` | Admins | One account: when it was created, order count, whether it can log in. **Details** (phone, email, role, account type, language; Save changes). **Reset password** (typed twice; logs the account out everywhere). **Account access**: Deactivate or Reactivate, and Delete; Deactivate and Delete ask once more in a dialog. On your own account the role can't be changed and Deactivate and Delete aren't offered; resetting your own password logs you out. |
+| `/admin/reports` | `AdminReports.jsx` | Admins | Reported Expert Advice posts, reached from the **Reports** button admins see on the board. **Waiting for review** (the default): each reported question or answer with its author, the question it belongs to, its text, how many reports and the reasons given; **Remove** hides it from the board (no confirmation, since Restore undoes it) and **Dismiss reports** keeps it. **Removed posts** (`?view=removed`): each removed post with when it was removed, and **Restore**. Refresh reloads the list. Other roles see "Only admins can review reported posts." |
 | any other URL | `NotFound.jsx` | Everyone | "Page not found". |
 
 ## Changes from the proposal
@@ -310,3 +355,4 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
   Each router checks one set of permissions and cancel rules, so customer and staff rules can't get mixed up.
 - **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), and `GET /api/languages` (the language menu for account forms).
 - **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006). This wasn't in the proposal.
+- **Expert Advice board.** A question-and-answer board (migration 008, `/api/discussion`, `/api/discussion/answers`, `/api/admin/discussion/reports`) wasn't in the proposal. Answers from business and city accounts get a "Verified expert" badge, and answers from staff get "Store staff". Answers can be upvoted, questions and answers can be reported, and admins can remove reported posts.

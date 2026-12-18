@@ -6,7 +6,7 @@ import { api } from "../utils/api";
 import logoMark from "../assets/logo-mark.svg";
 
 // Shown at the top of every page. The links depend on who's logged in:
-//   everyone:          Catalog, Contact
+//   everyone:          Catalog, Advice (the Expert Advice board), Contact
 //   employees, admins: Order Queue
 //   admins:            Accounts
 //   logged-in users:   a cart icon with the number of lines in the cart, and
@@ -77,6 +77,8 @@ function Navbar() {
         }}
       >
         <NavLink to="/catalog">Catalog</NavLink>
+        {/* "Advice" is short so the bar fits; the page's heading is "Expert Advice". */}
+        <NavLink to="/discussion">Advice</NavLink>
         {isStaff && <NavLink to="/queue">Order Queue</NavLink>}
         {isAdmin && <NavLink to="/admin/accounts">Accounts</NavLink>}
         <NavLink to="/contact">Contact</NavLink>

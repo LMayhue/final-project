@@ -38,7 +38,7 @@ server/
   migrate.js           migration runner (records applied files in schema_migrations)
   load-catalog.js      optional: runs test-data/catalog.sql in one transaction (`npm run load-test-data`)
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
-  controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/...)
+  controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/...; the Expert Advice board: /api/discussion, /api/discussion/answers, /api/admin/discussion/reports)
   models/              all SQL lives here; controllers call model functions
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
   utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules), orderRules.js (cancel rules)
@@ -52,7 +52,7 @@ client/src/
   contexts/, hooks/    auth and cart-count contexts, useAuth, useCart, useRequireUser, useApiData (load a GET route)
   utils/api.js         api(path, { method, body }): every fetch goes through it; throws Error with the server's { error } message
   utils/storeInfo.js   the store's details and Contact page text (placeholders), shared by Home, Contact and order pages
-  index.css            all styles, plain CSS (no framework); phone rules under @media (max-width: 720px), except the navbar's at 800px
+  index.css            all styles, plain CSS (no framework); phone rules under @media (max-width: 720px), except the navbar's at 820px
 ```
 
 The README has a guide to every file. Keep it current (see Workflow).
@@ -102,6 +102,13 @@ These rules come from the original project's design doc and apply unchanged.
 | Code | .25 | .5 | .75 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Size | ⅛" | ¼" | ⅜" | ½" | ¾" | 1" | 1¼" | 1½" | 2" | 2½" | 3" | 4" | 5" (unused) | 6" |
+
+**Expert Advice board** (beyond the proposal; `docs/features_to_add.md`; pages `/discussion`, `/discussion/new`, `/discussion/:id`, admin `/admin/reports`):
+- Anyone, guests included, can read questions and answers. Asking, answering, upvoting and reporting need a login.
+- Badges come from the author's account: employees and admins get "Store staff"; customers with account type `business` or `city` get "Verified expert". There's no separate expert flag.
+- Answers can be upvoted (once per person, not your own). Questions and answers can be reported (once per person, not your own, with an optional reason).
+- Authors can delete their own questions and answers but never edit them. Deleting a question deletes its answers.
+- Admins remove posts (reported or not): a removed post is hidden everywhere on the board but kept in the database, and can be restored. Admins can also dismiss reports and keep the post. A removed question hides its answers.
 
 **Notifications (stretch):** a customer gets SMS plus an in-site notification when they submit an order, on every status change, and on any cancellation. Staff get an in-site notification for each new order. SMS is printed to the server console, behind an interface so a real provider (e.g. Twilio) can be added later.
 

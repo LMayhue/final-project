@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { useState, useEffect } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useApiData } from "../hooks/useApiData";
 import AdminOnly from "../components/AdminOnly";
 import AccountCard from "../components/AccountCard";
@@ -18,6 +18,7 @@ function AdminAccounts() {
 function AccountList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
 
   // The URL's parameters have the same names as the API's (q, role, active),
   // so they're passed straight through. When they change, the path changes
@@ -28,11 +29,23 @@ function AccountList() {
   // so the list doesn't reload on every letter.
   const [searchText, setSearchText] = useState(searchParams.get("q") || "");
 
-  // A message passed from another page, e.g. after deleting an account.
-  const message = location.state?.message;
+  // A message passed from another page, e.g. after deleting an account. It's
+  // kept in this state and cleared from the browser's history entry (keeping
+  // the URL's filters), so reloading the page doesn't show it again.
+  const [message, setMessage] = useState(location.state?.message || "");
+  useEffect(() => {
+    if (location.state?.message) {
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null }
+      );
+    }
+  }, [location, navigate]);
 
   // Changes one parameter in the URL ("" removes it), keeping the others.
+  // The message is about the page as it was, so changing a filter hides it.
   function setFilter(name, value) {
+    setMessage("");
     const next = new URLSearchParams(searchParams);
     if (value) next.set(name, value);
     else next.delete(name);

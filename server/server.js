@@ -18,6 +18,9 @@ import staffOrdersController from "./controllers/staffOrders.js";
 import languagesController from "./controllers/languages.js";
 import adminUsersController from "./controllers/adminUsers.js";
 import profileController from "./controllers/profile.js";
+import questionsController from "./controllers/questions.js";
+import answersController from "./controllers/answers.js";
+import adminReportsController from "./controllers/adminReports.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,6 +50,11 @@ app.use("/api/staff/orders", staffOrdersController);
 app.use("/api/languages", languagesController);
 app.use("/api/admin/users", adminUsersController);
 app.use("/api/profile", profileController);
+// The Expert Advice board. /api/discussion/answers comes before
+// /api/discussion, so "answers" isn't read as a question id (/:id).
+app.use("/api/discussion/answers", answersController);
+app.use("/api/discussion", questionsController);
+app.use("/api/admin/discussion/reports", adminReportsController);
 
 // Any other /api URL is a JSON 404, not the React page.
 app.use("/api", apiNotFound);

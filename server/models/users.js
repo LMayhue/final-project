@@ -252,8 +252,10 @@ export async function reactivateUser(userId) {
 
 // Deletes an account for good. The foreign keys from the migrations do the
 // rest: ON DELETE CASCADE removes its orders (and their order_items), cart,
-// sessions and notifications, and orders it cancelled for other people keep
-// their row with cancelled_by set to NULL. Returns false if there's no such account.
+// sessions, notifications, and its Expert Advice questions, answers, upvotes
+// and reports. Orders it cancelled for other people keep their row with
+// cancelled_by set to NULL, and so do posts it removed (removed_by).
+// Returns false if there's no such account.
 export async function deleteUser(userId) {
   const result = await pool.query("DELETE FROM users WHERE id = $1", [userId]);
   return result.rowCount > 0;
