@@ -1522,6 +1522,12 @@ h2 {
   margin-bottom: 0;
 }
 
+/* "Answer to <question title>": a long title still wraps on a phone. */
+.reported-post .hint,
+.reported-post .order-card-top strong {
+  overflow-wrap: anywhere;
+}
+
 /* The reported text, set apart so it reads as a quote. */
 .reported-post-body {
   padding: 0.5rem 0.75rem;
@@ -1531,6 +1537,7 @@ h2 {
 
 .report-reasons ul {
   margin: 0.25rem 0 0.25rem 1.25rem;
+  overflow-wrap: anywhere; /* a long reason with no spaces still wraps */
 }
 
 /* The Ask and Reports buttons on the board, side by side. */
