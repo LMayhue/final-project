@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
+import { useNotifications } from "../hooks/useNotifications";
 import { api } from "../utils/api";
 import logoMark from "../assets/logo-mark.svg";
 
@@ -10,8 +11,10 @@ import logoMark from "../assets/logo-mark.svg";
 //   employees, admins: Order Queue
 //   admins:            an "Admin" menu: Accounts, Languages
 //   logged-in users:   a cart icon with the number of lines in the cart, and
-//                      their name, which opens a menu: Settings (/profile),
-//                      My Orders, Log out
+//                      their name, which opens a menu: Notifications,
+//                      Settings (/profile), My Orders, Log out. A count on the
+//                      name (and on the phone Menu button) shows how many
+//                      notifications are unread.
 //   guests:            Log in, Register
 // Hiding a link doesn't protect a page: the server checks the role on every
 // request.
@@ -24,6 +27,7 @@ import logoMark from "../assets/logo-mark.svg";
 // NavLink adds the "active" class to the link for the page you're on.
 function Navbar() {
   const { user, setUser } = useAuth();
+  const { unread } = useNotifications();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -65,6 +69,11 @@ function Navbar() {
             onClick={() => setMenuOpen(!menuOpen)}
           >
             {menuOpen ? "Close" : "Menu"}
+            {/* On phones the name menu is folded away, so the count shows
+                here too (only while the menu is closed). */}
+            {user && unread > 0 && !menuOpen && (
+              <UnreadCount count={unread} className="unread-count-menu" />
+            )}
           </button>
         </div>
       </div>
@@ -140,11 +149,21 @@ function CartLink({ className, onClick }) {
   );
 }
 
-// "Hi, AdminUser ▾": the name opens a menu with Settings, My Orders and
-// Log out.
+// "Hi, AdminUser ▾": the name opens a menu with Notifications, Settings,
+// My Orders and Log out. A copper count shows how many notifications are
+// unread (none when there are none).
 function UserMenu({ username, onLogout }) {
+  const { unread } = useNotifications();
   return (
-    <NavMenu id="user-menu-items" label={`Hi, ${username}`}>
+    <NavMenu
+      id="user-menu-items"
+      label={`Hi, ${username}`}
+      badge={unread > 0 ? <UnreadCount count={unread} /> : null}
+    >
+      <NavLink to="/notifications">
+        Notifications
+        {unread > 0 && <span className="nav-menu-item-count">{unread}</span>}
+      </NavLink>
       <NavLink to="/profile">Settings</NavLink>
       <NavLink to="/orders">My Orders</NavLink>
       <button type="button" className="nav-menu-logout" onClick={onLogout}>
@@ -171,6 +190,16 @@ function AdminMenu() {
   );
 }
 
+// The small copper unread count over a button's corner (the name menu, and
+// the Menu button on phones). Screen readers hear "3 unread notifications".
+function UnreadCount({ count, className = "" }) {
+  return (
+    <span className={`unread-count ${className}`} aria-label={`${count} unread notifications`}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
 // A navbar button that opens a small menu of links (children), used by the
 // name menu and the Admin menu. It closes when you pick something, click
 // anywhere else, or press Esc. On narrow screens the button is a row in the
@@ -178,7 +207,8 @@ function AdminMenu() {
 // it (index.css).
 //   id:     the items' element id (for aria-controls), unique per menu
 //   active: highlights the button, like the link of the page you're on
-function NavMenu({ id, label, active = false, children }) {
+//   badge:  something to show over the button's corner (the unread count)
+function NavMenu({ id, label, active = false, badge = null, children }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
@@ -217,6 +247,8 @@ function NavMenu({ id, label, active = false, children }) {
       >
         {label} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
+      {/* Outside the button, which cuts off long names (overflow: hidden). */}
+      {badge}
 
       {/* Picking any link or button in the menu closes it. */}
       <div

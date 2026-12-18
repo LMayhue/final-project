@@ -18,6 +18,7 @@ import AdviceQuestion from "./pages/AdviceQuestion";
 import AdviceAsk from "./pages/AdviceAsk";
 import AdminReports from "./pages/AdminReports";
 import AdminLanguages from "./pages/AdminLanguages";
+import Notifications from "./pages/Notifications";
 import AdminAccounts from "./pages/AdminAccounts";
 import AdminAccountNew from "./pages/AdminAccountNew";
 import AdminAccountDetail from "./pages/AdminAccountDetail";
@@ -46,6 +47,7 @@ function App() {
           <Route path="/orders/:orderId" element={<OrderDetail />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/notifications" element={<Notifications />} />
           {/* Expert Advice board (public; asking needs a login). "new" is
               matched before :questionId, as with the accounts pages. */}
           <Route path="/discussion" element={<AdviceBoard />} />

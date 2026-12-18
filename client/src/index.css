@@ -183,7 +183,10 @@ a {
   color: var(--accent-on-dark);
 }
 
-.cart-count {
+/* The copper number over the cart icon, and the unread notification count
+   over the name menu (and the phone Menu button). */
+.cart-count,
+.unread-count {
   position: absolute;
   top: -7px;
   right: -10px;
@@ -252,6 +255,40 @@ a {
 .nav-menu-toggle.active {
   text-decoration: underline 2px var(--accent-on-dark);
   text-underline-offset: 6px;
+}
+
+/* The unread count sits over the name button's top-right corner, so it
+   takes no room in the bar. pointer-events: none lets clicks reach the
+   button underneath. */
+.nav-menu .unread-count {
+  top: -6px;
+  right: -8px;
+  pointer-events: none;
+}
+
+/* The count after "Notifications" in the name menu. */
+.nav-menu-item-count {
+  display: inline-block;
+  margin-left: 0.4rem;
+  min-width: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--on-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3rem;
+  text-align: center;
+}
+
+/* The phone Menu button carries the count too (the name menu is folded away). */
+.navbar-menu-button {
+  position: relative;
+}
+
+.unread-count-menu {
+  top: -8px;
+  right: -8px;
 }
 
 /* Hidden until the button is clicked; then a small card under it. */
@@ -400,6 +437,13 @@ a {
     border-top: 1px solid var(--nav-divider);
     border-radius: 0;
     text-align: left;
+  }
+
+  /* In the opened phone menu, the unread count sits at the right end of the
+     name's row. */
+  .nav-menu .unread-count {
+    top: 0.8rem;
+    right: 0.25rem;
   }
 
   .nav-menu-toggle:hover,
@@ -1550,6 +1594,61 @@ h2 {
   margin-top: 0.5rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--divider);
+}
+
+/* Notifications page */
+/* Each notice is a full-width button, styled like the order cards. */
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification:hover {
+  border-color: var(--accent);
+  background-color: var(--accent-tint);
+}
+
+/* Unread: a copper edge, a dot and bold text. */
+.notification.unread {
+  border-left: 4px solid var(--accent);
+}
+
+.notification.unread .notification-message {
+  font-weight: 600;
+}
+
+.notification-dot {
+  flex-shrink: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: 0.4rem;
+  border-radius: 50%;
+  background-color: var(--accent);
+}
+
+.notification-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.notification-message {
+  overflow-wrap: anywhere;
+}
+
+.notification-note {
+  margin-top: 1rem;
 }
 
 /* Admin Languages page */
