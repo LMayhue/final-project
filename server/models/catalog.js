@@ -41,10 +41,11 @@ export async function listItemsInCategory(categoryId) {
 }
 
 // One active item with its category name, or null if it doesn't exist or it or
-// its category is hidden.
+// its category is hidden. allows_custom_length: the store also cuts it to any
+// whole number of feet (pipe).
 export async function findItemById(id) {
   const result = await pool.query(
-    `SELECT items.id, items.name, items.image_file,
+    `SELECT items.id, items.name, items.image_file, items.allows_custom_length,
             items.category_id, categories.name AS category_name
      FROM items
      JOIN categories ON items.category_id = categories.id
@@ -56,12 +57,23 @@ export async function findItemById(id) {
 
 // The active variants of an item: what the customer actually picks and orders.
 // label is already the text the customer sees (e.g. '1" slip x ½" thread').
-// stock_length is the length it comes in ("20 ft stick"), or null; with
-// allows_custom_length the store also cuts it to any whole number of feet.
 export async function listVariantsForItem(itemId) {
   const result = await pool.query(
-    `SELECT id, label, allows_custom_length, stock_length
+    `SELECT id, label
      FROM item_variants
+     WHERE item_id = $1 AND active
+     ORDER BY sort_order, label`,
+    [itemId]
+  );
+  return result.rows;
+}
+
+// The shown stock lengths of an item (pipe: "100 ft roll", "300 ft roll").
+// Every size of the item comes in each of them. Most items have none.
+export async function listLengthsForItem(itemId) {
+  const result = await pool.query(
+    `SELECT id, label
+     FROM item_lengths
      WHERE item_id = $1 AND active
      ORDER BY sort_order, label`,
     [itemId]

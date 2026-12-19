@@ -3,6 +3,7 @@ import { requireAuth } from "../middleware/auth.js";
 import {
   listCart,
   findVariantForCart,
+  findLengthForCart,
   addToCart,
   setCartQuantity,
   removeCartItem,
@@ -24,8 +25,9 @@ const MAX_CUSTOM_LENGTH = 9999;
 router.use(requireAuth);
 
 // GET /api/cart
-// The logged-in user's cart. Lines whose variant or item was hidden since they
-// were added have available: false.
+// The logged-in user's cart. Lines that can't be ordered any more (something
+// was hidden or changed since they were added: see CART_LINE_AVAILABLE_SQL in
+// models/cart.js) have available: false.
 router.get("/", async (req, res) => {
   try {
     const items = await listCart(req.user.id);
@@ -37,20 +39,30 @@ router.get("/", async (req, res) => {
 });
 
 // POST /api/cart
-// Body: { variant_id, quantity, custom_length? }
+// Body: { variant_id, quantity, length_id?, custom_length? }
 // Adds a variant to the cart, or raises the quantity if the same variant at the
-// same length is already there. custom_length (whole feet) is allowed only on
-// sizes that can be cut to length. Leaving it out means the size's stock
-// length (e.g. a 20 ft stick), so it's required on a cut-to-length size that
-// has no stock length.
+// same length is already there. Pipe needs exactly one of:
+//   length_id      one of the item's shown stock lengths ("100 ft roll")
+//   custom_length  whole feet, if the item can be cut to length
+// Items without lengths (fittings, glue) take neither.
 // Returns the whole updated cart.
 router.post("/", async (req, res) => {
   const variantId = parseId(req.body.variant_id);
   const quantity = parseWholeNumber(req.body.quantity);
-  const lengthGiven =
-    req.body.custom_length !== undefined && req.body.custom_length !== null;
+  const given = (value) => value !== undefined && value !== null;
+  const stockGiven = given(req.body.length_id);
+  const lengthId = stockGiven ? parseId(String(req.body.length_id)) : null;
+  const lengthGiven = given(req.body.custom_length);
   const customLength = lengthGiven ? parseWholeNumber(req.body.custom_length) : null;
 
+  if (stockGiven && !lengthId) {
+    return res.status(400).json({ error: "Invalid length_id." });
+  }
+  if (stockGiven && lengthGiven) {
+    return res
+      .status(400)
+      .json({ error: "Choose a stock length or a custom length, not both." });
+  }
   if (!variantId) {
     return res.status(400).json({ error: "A valid variant_id is required." });
   }
@@ -73,21 +85,29 @@ router.post("/", async (req, res) => {
     if (!variant.available) {
       return res.status(400).json({ error: "This item is no longer available." });
     }
-    if (variant.allows_custom_length && !variant.stock_length && !lengthGiven) {
-      return res
-        .status(400)
-        .json({ error: "Please enter a length in feet for cut pipe." });
+    if (stockGiven) {
+      const length = await findLengthForCart(lengthId);
+      if (!length || length.item_id !== variant.item_id) {
+        return res.status(400).json({ error: "This item doesn't come in that length." });
+      }
+      if (!length.active) {
+        return res.status(400).json({ error: "That length is no longer available." });
+      }
     }
-    if (!variant.allows_custom_length && lengthGiven) {
+    if (lengthGiven && !variant.allows_custom_length) {
       return res
         .status(400)
         .json({ error: "This item can't be cut to a custom length." });
+    }
+    if (!stockGiven && !lengthGiven && (variant.has_lengths || variant.allows_custom_length)) {
+      return res.status(400).json({ error: "Please choose a length." });
     }
 
     const added = await addToCart(
       req.user.id,
       variantId,
       quantity,
+      lengthId,
       customLength,
       MAX_QUANTITY
     );
