@@ -27,7 +27,7 @@ Stretch features:
 | Automatic deletion of cancelled orders 2 days after cancelling | Done | Done (the order page and cards say when) |
 | Admin management of the language list (add, rename, reorder, hide) | Done | Done (Admin menu → Languages) |
 | Notifications: in-site notices for order updates and new answers, plus SMS printed to the server console | Done | Done (the count on your name in the navbar, and the Notifications page) |
-| Catalog editor | Not started | Not started |
+| Catalog editor: categories, items, sizes and pictures (hide, never delete) | Done | Not started |
 
 Beyond the proposal:
 
@@ -153,6 +153,9 @@ Lists come in display order, and new things go at the end of their list. Each **
 | `POST /api/admin/catalog/items/:id/move` | `{ direction }` | Moves it within its category. Returns `{ items }`. |
 | `PUT /api/admin/catalog/items/:id/image` | the picture file itself | Uploads the item's picture. The body isn't JSON: it's the file, sent with `Content-Type: image/jpeg`, `image/png` or `image/webp`, at most 5 MB (larger → 413). The server checks the file's first bytes to make sure it really is one of those types (anything else → 400), saves it in `client/public/images/items/` as `item-<id>-<time>.<ext>`, and deletes the item's previous uploaded picture. Returns `{ item }`. |
 | `DELETE /api/admin/catalog/items/:id/image` | — | Removes the picture (no picture → 400) and deletes the file if it was uploaded; a picture someone put in the folder by hand is left there. Returns `{ item }`. |
+| `POST /api/admin/catalog/variants` | `{ item_id, label, size_code_1?, size_code_2?, allows_custom_length? }` | Adds a size. `label` is what customers see; the page fills it in from the size codes (`1" x ½"`). Size codes are `null` or one of the store's codes, and Size 2 needs Size 1. Returns 201 `{ variant }`. |
+| `PATCH /api/admin/catalog/variants/:id` | any of `{ label, size_code_1, size_code_2, allows_custom_length, active }` | Changes the size and/or hides or shows it. Cut to length (`allows_custom_length`) can't change while the size is in someone's cart (409), since cut-pipe cart lines carry a length. Returns `{ variant }`. |
+| `POST /api/admin/catalog/variants/:id/move` | `{ direction }` | Moves it within its item. Returns `{ variants }`. |
 
 ### Profile (`/api/profile`)
 The logged-in user's own account. These routes always act on the account in the session cookie, never on an id from the request.
@@ -326,6 +329,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `controllers/adminReports.js` | `/api/admin/discussion/reports` routes (admins only): list reported or removed posts, and remove, restore or dismiss the reports on one. See "API reference". |
 | `controllers/adminCategories.js` | `/api/admin/catalog/categories` routes (admins only): list, add, rename, hide or show and move categories, and list one category's items. See "API reference". |
 | `controllers/adminItems.js` | `/api/admin/catalog/items` routes (admins only): add an item, read one with its sizes, rename, move to another category, hide or show, move up or down, and upload or remove its picture (read with `express.raw()`). See "API reference". |
+| `controllers/adminVariants.js` | `/api/admin/catalog/variants` routes (admins only): add a size, change it, hide or show it, move it up or down. Checks size codes, labels and the cut-to-length rule. See "API reference". |
 | `controllers/notifications.js` | `/api/notifications` routes for the logged-in user's own notices: list, unread count, mark one or all read. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries for customers. Only shown categories, items and variants are returned (a hidden category hides everything in it); items with no active variants are left out. |
