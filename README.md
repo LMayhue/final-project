@@ -135,6 +135,19 @@ Every route returns JSON. Errors always look like `{ "error": "message" }`, with
 
 Only shown categories, items and sizes appear here. A hidden category hides everything in it: its page and its items' pages are 404s, and cart lines for them are marked unavailable.
 
+### Admin catalog (`/api/admin/catalog/...`)
+Admins edit the catalog: categories, the items in them, and each item's sizes (`item_variants`, what customers pick and order). Nothing is deleted, since old orders point to items and sizes; each has `active`, and hiding one (`active: false`) takes it out of the catalog. Names are unique ignoring case (categories everywhere, items within their category, size labels within their item); categories are 1–50 characters, items and size labels 1–100. Everything here is admin only: guests get 401, other roles 403. Renaming an item or size also changes how old orders show it.
+
+Lists come in display order, and new things go at the end of their list. Each **Move** route takes `{ direction: "up" | "down" }`, moves one place (already at that end → 400), and returns the whole list in its new order.
+
+| Route | Body | Does |
+|---|---|---|
+| `GET /api/admin/catalog/categories` | — | `{ categories }`, hidden ones included: `id, name, active, sort_order, item_count`. |
+| `POST /api/admin/catalog/categories` | `{ name }` | Adds a category. Returns 201 `{ category }`. |
+| `GET /api/admin/catalog/categories/:id` | — | `{ category, items }`: every item in it, hidden ones included: `id, name, active, sort_order, image_file, category_id, category_name, category_active, variant_count, active_variant_count`. |
+| `PATCH /api/admin/catalog/categories/:id` | any of `{ name, active }` | Renames it and/or hides or shows it. Returns `{ category }`. |
+| `POST /api/admin/catalog/categories/:id/move` | `{ direction }` | Returns `{ categories }`. |
+
 ### Profile (`/api/profile`)
 The logged-in user's own account. These routes always act on the account in the session cookie, never on an id from the request.
 
@@ -305,9 +318,11 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `controllers/questions.js` | `/api/discussion` routes for the Expert Advice board: list and read questions (public), and ask, delete your own, answer and report (logged in). See "API reference". |
 | `controllers/answers.js` | `/api/discussion/answers` routes (logged in): delete your own answer, upvote or take back an upvote, report. See "API reference". |
 | `controllers/adminReports.js` | `/api/admin/discussion/reports` routes (admins only): list reported or removed posts, and remove, restore or dismiss the reports on one. See "API reference". |
+| `controllers/adminCategories.js` | `/api/admin/catalog/categories` routes (admins only): list, add, rename, hide or show and move categories, and list one category's items. See "API reference". |
 | `controllers/notifications.js` | `/api/notifications` routes for the logged-in user's own notices: list, unread count, mark one or all read. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries for customers. Only shown categories, items and variants are returned (a hidden category hides everything in it); items with no active variants are left out. |
+| `models/adminCatalog.js` | Catalog queries for the admin editor, hidden things included: list, find, add, rename, hide or show, and move categories, items (also `moveItemToCategory`, `setItemImage`) and sizes (`createVariant`, `updateVariant`, `listSizeCodes`), plus the "name taken" checks. Moving uses one helper, `moveInList`, which swaps a row with its neighbour and renumbers `sort_order` in one transaction. |
 | `models/languages.js` | Language queries: `listActiveLanguages` and `isActiveLanguage` (hidden languages are left out; "No preference" is `language_id = NULL`, not a row). For admins: `listAllLanguages` and `findLanguage` (with `account_count`), `languageNameTaken` (ignoring case), `createLanguage` (at the bottom), `renameLanguage`, `setLanguageActive`, and `moveLanguage`, which swaps a language with its neighbour and renumbers `sort_order` 1, 2, 3… in one transaction. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines whose variant, item or category was hidden are kept and marked `available: false`. |
 | `models/board.js` | Expert Advice queries: questions, answers, upvotes and reports, plus the admin functions (`listPostsForAdmin`, `removePost` which also resolves the post's reports in one transaction, `restorePost`, `dismissReports`). Each author's badge is worked out in SQL from their role and account type. Removed posts are left out of everything except the admin functions. |
@@ -321,7 +336,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
 | `utils/orderRules.js` | The cancel rules shared by both order controllers: `CUSTOMER_CANCELLABLE`, `STAFF_CANCELLABLE`, and `cancelProblem` (the error message, or `null` if the order can be cancelled). |
-| `utils/postText.js` | Text limits for the Expert Advice board (`MAX_TITLE_LENGTH`, `MAX_BODY_LENGTH`, `MAX_REASON_LENGTH`, matching migration 008) and the checks `readRequiredText` and `readReason`, which each return `{ value }` (trimmed) or `{ error }`. |
+| `utils/postText.js` | Text limits for the Expert Advice board (`MAX_TITLE_LENGTH`, `MAX_BODY_LENGTH`, `MAX_REASON_LENGTH`, matching migration 008) and the checks `readRequiredText` and `readReason`, which each return `{ value }` (trimmed) or `{ error }`. The catalog editor uses `readRequiredText` for names too. |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
 | `utils/accountFields.js` | `checkEmail`, `checkPhone`, `checkLanguage`: account field checks shared by admin account management and profile editing. Each returns `{ value }` or `{ error }`. `checkLanguage` takes the account's current language too, so an account can keep a language that has since been hidden. |
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
@@ -407,4 +422,5 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
   Each router checks one set of permissions and cancel rules, so customer and staff rules can't get mixed up.
 - **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), `GET /api/languages` (the language menu for account forms), and `/api/notifications` (reading and marking the in-site notices, a stretch feature). Notices also go to the person who asked an Expert Advice question when someone answers it.
 - **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006). This wasn't in the proposal.
+- **Catalog editor routes.** The proposal lists no routes for the admin catalog editor (a stretch feature). It's at `/api/admin/catalog/categories`, `/items` and `/variants`, one router each.
 - **Expert Advice board.** A question-and-answer board (migration 008, `/api/discussion`, `/api/discussion/answers`, `/api/admin/discussion/reports`) wasn't in the proposal. Answers from business and city accounts get a "Verified expert" badge, and answers from staff get "Store staff". Answers can be upvoted, questions and answers can be reported, and admins can remove reported posts.
