@@ -217,12 +217,14 @@ export async function sizeCodeExists(code) {
 }
 
 // The columns every admin variant has. cart_count is how many cart lines
-// hold it (cut-to-length can only change while that's 0).
+// hold it (cut to length, and whether it has a stock length, can only change
+// while that's 0).
 const VARIANT_COLUMNS = `
   item_variants.id, item_variants.item_id, item_variants.label,
   item_variants.size_code_1::FLOAT8 AS size_code_1,
   item_variants.size_code_2::FLOAT8 AS size_code_2,
-  item_variants.allows_custom_length, item_variants.active, item_variants.sort_order,
+  item_variants.allows_custom_length, item_variants.stock_length,
+  item_variants.active, item_variants.sort_order,
   (SELECT COUNT(*)::INTEGER FROM cart_items WHERE cart_items.variant_id = item_variants.id)
     AS cart_count`;
 
@@ -258,25 +260,33 @@ export async function variantLabelTaken(itemId, label, exceptId) {
 }
 
 // Adds a size at the end of the item's list. Returns its id.
-export async function createVariant(itemId, { label, sizeCode1, sizeCode2, allowsCustomLength }) {
+export async function createVariant(
+  itemId,
+  { label, sizeCode1, sizeCode2, allowsCustomLength, stockLength }
+) {
   const result = await pool.query(
-    `INSERT INTO item_variants (item_id, label, size_code_1, size_code_2, allows_custom_length, sort_order)
-     VALUES ($1, $2, $3, $4, $5,
+    `INSERT INTO item_variants
+       (item_id, label, size_code_1, size_code_2, allows_custom_length, stock_length, sort_order)
+     VALUES ($1, $2, $3, $4, $5, $6,
              (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM item_variants WHERE item_id = $1))
      RETURNING id`,
-    [itemId, label, sizeCode1, sizeCode2, allowsCustomLength]
+    [itemId, label, sizeCode1, sizeCode2, allowsCustomLength, stockLength]
   );
   return result.rows[0].id;
 }
 
-// Saves a size's label, size codes and cut-to-length setting (the controller
-// has already checked them and filled in the unchanged ones).
-export async function updateVariant(variantId, { label, sizeCode1, sizeCode2, allowsCustomLength }) {
+// Saves a size's label, size codes, cut-to-length setting and stock length
+// (the controller has already checked them and filled in the unchanged ones).
+export async function updateVariant(
+  variantId,
+  { label, sizeCode1, sizeCode2, allowsCustomLength, stockLength }
+) {
   await pool.query(
     `UPDATE item_variants
-     SET label = $2, size_code_1 = $3, size_code_2 = $4, allows_custom_length = $5
+     SET label = $2, size_code_1 = $3, size_code_2 = $4, allows_custom_length = $5,
+         stock_length = $6
      WHERE id = $1`,
-    [variantId, label, sizeCode1, sizeCode2, allowsCustomLength]
+    [variantId, label, sizeCode1, sizeCode2, allowsCustomLength, stockLength]
   );
 }
 
