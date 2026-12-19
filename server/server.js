@@ -23,6 +23,7 @@ import questionsController from "./controllers/questions.js";
 import answersController from "./controllers/answers.js";
 import adminReportsController from "./controllers/adminReports.js";
 import adminLanguagesController from "./controllers/adminLanguages.js";
+import notificationsController from "./controllers/notifications.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -53,6 +54,7 @@ app.use("/api/languages", languagesController);
 app.use("/api/admin/users", adminUsersController);
 app.use("/api/admin/languages", adminLanguagesController);
 app.use("/api/profile", profileController);
+app.use("/api/notifications", notificationsController);
 // The Expert Advice board. /api/discussion/answers comes before
 // /api/discussion, so "answers" isn't read as a question id (/:id).
 app.use("/api/discussion/answers", answersController);
