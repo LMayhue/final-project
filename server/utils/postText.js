@@ -5,7 +5,8 @@ export const MAX_TITLE_LENGTH = 150;
 export const MAX_BODY_LENGTH = 2000;
 export const MAX_REASON_LENGTH = 300;
 
-// Checks one required piece of text, like a question's title.
+// Checks one required piece of text, like a question's title. The catalog
+// editor uses it too, for category, item and size names.
 // Returns { value } with the text trimmed, or { error } with a message.
 //   label: what to call it in the message ("Title", "Your answer", ...)
 export function readRequiredText(value, label, maxLength) {

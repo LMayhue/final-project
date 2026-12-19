@@ -11,9 +11,12 @@ const MAX_QUANTITY = 9999;
 const MAX_LENGTH = 9999;
 
 // /items/:itemId: one item, its sizes (variants), and the add-to-cart form.
-// Guests can look but are asked to log in to order.
+// Guests can look but are asked to log in to order. Admins also get an
+// "Edit item" button that opens the item in the catalog editor (the editor's
+// pages and routes check the admin role themselves).
 function ItemDetail() {
   const { itemId } = useParams();
+  const { user } = useAuth();
   const { data, error, loading } = useApiData(`/api/items/${itemId}`);
 
   if (loading) return <p>Loading...</p>;
@@ -34,7 +37,14 @@ function ItemDetail() {
         <Link to="/catalog">Catalog</Link> ›{" "}
         <Link to={`/catalog/${item.category_id}`}>{item.category_name}</Link>
       </p>
-      <h2>{item.name}</h2>
+      <div className="account-heading">
+        <h2>{item.name}</h2>
+        {user?.role === "admin" && (
+          <Link to={`/admin/catalog/items/${item.id}`} className="btn btn-secondary btn-small">
+            Edit item
+          </Link>
+        )}
+      </div>
       <div className="item-detail">
         <ItemImage item={item} />
         <div className="item-detail-form">
@@ -74,6 +84,16 @@ function AddToCartForm({ item }) {
   const [variantId, setVariantId] = useState(
     item.variants.length === 1 ? item.variants[0].id : null
   );
+  // Pipe comes in the item's stock lengths ("100 ft roll", "300 ft roll"),
+  // and some can also be cut to length. Every size offers the same choices.
+  // lengthChoice is a stock length's id (as a string, like a select's value),
+  // "custom" (cut to the feet typed in the box), or "" for items without
+  // lengths. It starts at the first choice.
+  const lengths = item.lengths;
+  const canCut = item.allows_custom_length;
+  const [lengthChoice, setLengthChoice] = useState(
+    lengths.length > 0 ? String(lengths[0].id) : canCut ? "custom" : ""
+  );
   const [quantity, setQuantity] = useState("1");
   const [length, setLength] = useState("");
   const [error, setError] = useState("");
@@ -81,7 +101,11 @@ function AddToCartForm({ item }) {
   const [submitting, setSubmitting] = useState(false);
 
   const variant = item.variants.find((v) => v.id === variantId);
-  const needsLength = variant ? variant.allows_custom_length : false;
+  // With more than one choice, the customer picks in a Length menu.
+  const choiceCount = lengths.length + (canCut ? 1 : 0);
+  const stockLength = lengths.find((l) => String(l.id) === lengthChoice);
+  // needsLength: show the feet box.
+  const needsLength = lengthChoice === "custom";
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -111,12 +135,17 @@ function AddToCartForm({ item }) {
         body: {
           variant_id: variant.id,
           quantity: qty,
+          length_id: stockLength ? stockLength.id : null,
           custom_length: needsLength ? feet : null,
         },
       });
       setCartCount(data.items.length);
-      const cut = needsLength ? ` cut to ${feet} ft` : "";
-      setMessage(`Added ${qty} × ${variant.label}${cut} to your cart.`);
+      const lengthText = needsLength
+        ? ` cut to ${feet} ft`
+        : stockLength
+          ? `, ${stockLength.label}`
+          : "";
+      setMessage(`Added ${qty} × ${variant.label}${lengthText} to your cart.`);
       setQuantity("1");
       setLength("");
     } catch (err) {
@@ -141,11 +170,30 @@ function AddToCartForm({ item }) {
           {item.variants.map((v) => (
             <option key={v.id} value={v.id}>
               {v.label}
-              {v.allows_custom_length ? " (cut to length)" : ""}
             </option>
           ))}
         </select>
       </div>
+
+      {/* Pipe: a menu of its lengths, or a note when there's only one. */}
+      {choiceCount > 1 && (
+        <div className="form-group">
+          <label htmlFor="length-choice">Length</label>
+          <select
+            id="length-choice"
+            value={lengthChoice}
+            onChange={(e) => setLengthChoice(e.target.value)}
+          >
+            {lengths.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+            {canCut && <option value="custom">Custom length (cut to order)</option>}
+          </select>
+        </div>
+      )}
+      {choiceCount === 1 && stockLength && <p className="hint">Comes as a {stockLength.label}.</p>}
 
       {user ? (
         <>
@@ -166,7 +214,10 @@ function AddToCartForm({ item }) {
             </div>
             {needsLength && (
               <div className="form-group">
-                <label htmlFor="length">Length (whole feet)</label>
+                {/* With a Length menu above, this box only needs "Feet". */}
+                <label htmlFor="length">
+                  {choiceCount > 1 ? "Feet (whole numbers)" : "Length (whole feet)"}
+                </label>
                 <input
                   id="length"
                   type="number"

@@ -105,7 +105,9 @@ function OrderDetail() {
                 <strong>{line.item_name}</strong>
                 <br />
                 {line.variant_label}
-                {line.custom_length && ` · cut to ${line.custom_length} ft`}
+                {line.custom_length
+                  ? ` · cut to ${line.custom_length} ft`
+                  : line.length_label && ` · ${line.length_label}`}
               </span>
             </li>
           ))}

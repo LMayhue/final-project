@@ -3,6 +3,11 @@
 //
 //   const data = await api("/api/cart");
 //   const data = await api("/api/cart", { method: "POST", body: { variant_id: 4, quantity: 2 } });
+//   const data = await api("/api/admin/catalog/items/3/image", { method: "PUT", file });
+//
+// body is sent as JSON. file (a File from an <input type="file">) is sent as
+// the request body itself, with its own Content-Type (e.g. image/png): the
+// item picture upload reads it that way.
 //
 // Returns the response's JSON. If the request fails, it throws an Error whose
 // message is the server's { error } text (or a general message), and whose
@@ -15,11 +20,14 @@
 // form a 401 means a wrong password; nobody is logged in then anyway.)
 export const SESSION_ENDED = "session-ended";
 
-export async function api(path, { method = "GET", body } = {}) {
+export async function api(path, { method = "GET", body, file } = {}) {
   const options = { method };
   if (body !== undefined) {
     options.headers = { "Content-Type": "application/json" };
     options.body = JSON.stringify(body);
+  } else if (file !== undefined) {
+    options.headers = { "Content-Type": file.type };
+    options.body = file;
   }
 
   let res;

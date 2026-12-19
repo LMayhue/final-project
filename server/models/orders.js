@@ -1,4 +1,5 @@
 import pool from "../db/connection.js";
+import { CART_LINE_AVAILABLE_SQL } from "./cart.js";
 
 // Order statuses as stored in the database (see migration 003).
 // The React app turns these into labels like "In Progress".
@@ -125,18 +126,21 @@ export async function deleteExpiredCancelledOrders() {
 }
 
 // The lines of an order, in the order they were added to the cart.
-// custom_length is whole feet (cast for the same reason as in models/cart.js).
+// A pipe line has length_label (its stock length, e.g. "100 ft roll") or
+// custom_length (whole feet, cast for the same reason as in models/cart.js).
 export async function listOrderItems(orderId) {
   const result = await pool.query(
     `SELECT order_items.id,
             order_items.variant_id,
             items.name AS item_name,
             item_variants.label AS variant_label,
+            item_lengths.label AS length_label,
             order_items.quantity,
             order_items.custom_length::INTEGER AS custom_length
      FROM order_items
      JOIN item_variants ON order_items.variant_id = item_variants.id
      JOIN items ON item_variants.item_id = items.id
+     LEFT JOIN item_lengths ON order_items.length_id = item_lengths.id
      WHERE order_items.order_id = $1
      ORDER BY order_items.id`,
     [orderId]
@@ -159,10 +163,13 @@ export async function createOrderFromCart(userId, pickupDate, notes) {
     await client.query("BEGIN");
 
     const cart = await client.query(
-      `SELECT cart_items.id, (items.active AND item_variants.active) AS available
+      `SELECT cart_items.id,
+              ${CART_LINE_AVAILABLE_SQL} AS available
        FROM cart_items
        JOIN item_variants ON cart_items.variant_id = item_variants.id
        JOIN items ON item_variants.item_id = items.id
+       JOIN categories ON items.category_id = categories.id
+       LEFT JOIN item_lengths ON cart_items.length_id = item_lengths.id
        WHERE cart_items.user_id = $1
        FOR UPDATE OF cart_items`,
       [userId]
@@ -187,8 +194,8 @@ export async function createOrderFromCart(userId, pickupDate, notes) {
     // Copy the cart into the order. Copies, not links: changing the cart or
     // the catalog later never changes a submitted order.
     const copied = await client.query(
-      `INSERT INTO order_items (order_id, variant_id, quantity, custom_length)
-       SELECT $1, variant_id, quantity, custom_length
+      `INSERT INTO order_items (order_id, variant_id, quantity, length_id, custom_length)
+       SELECT $1, variant_id, quantity, length_id, custom_length
        FROM cart_items
        WHERE user_id = $2
        ORDER BY added_at, id`,

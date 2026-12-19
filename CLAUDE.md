@@ -38,12 +38,12 @@ server/
   migrate.js           migration runner (records applied files in schema_migrations)
   load-catalog.js      optional: runs test-data/catalog.sql in one transaction (`npm run load-test-data`)
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
-  controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/...; the Expert Advice board: /api/discussion, /api/discussion/answers, /api/admin/discussion/reports)
+  controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/..., including the catalog editor at /api/admin/catalog/categories, /items, /variants and /lengths; the Expert Advice board: /api/discussion, /api/discussion/answers, /api/admin/discussion/reports)
   models/              all SQL lives here; controllers call model functions
   notifications/       notify.js (who is told what, called by the order and board controllers after a change saves; never throws) and sms.js (sendSms: console provider, swappable for a real one)
   jobs/                work the server runs on a timer: cancelledOrderCleanup.js (deletes orders cancelled 2+ days ago, at startup and hourly)
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
-  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules), orderRules.js (cancel rules)
+  utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules), orderRules.js (cancel rules), itemImages.js (uploaded item pictures: type check, save, delete)
   test-data/           optional test data run by hand, not migrations: catalog.sql (loaded by server/load-catalog.js, `npm run load-test-data`), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
   views/index.handlebars  the only server-rendered page
 client/public/images/items/  item pictures, named by items.image_file
@@ -52,7 +52,7 @@ client/src/
   pages/               one component per route
   components/          shared UI (AdminOnly / StaffOnly wrap admin and staff pages; ConfirmDialog is the one <dialog> confirmation for deactivate/delete; LanguageSelect is the one language menu; Navbar's NavMenu is the drop-down used by the "Admin" and name menus)
   contexts/, hooks/    auth, cart-count and unread-notification-count contexts, useAuth, useCart, useNotifications, useRequireUser, useApiData (load a GET route)
-  utils/api.js         api(path, { method, body }): every fetch goes through it; throws Error with the server's { error } message
+  utils/api.js         api(path, { method, body, file }): every fetch goes through it (file: a raw upload, e.g. an item picture); throws Error with the server's { error } message
   utils/storeInfo.js   the store's details and Contact page text (placeholders), shared by Home, Contact and order pages
   index.css            all styles, plain CSS (no framework); phone rules under @media (max-width: 720px), except the navbar's at 820px
 ```
@@ -77,7 +77,8 @@ These rules come from the original project's design doc and apply unchanged.
 - Usernames are unique ignoring case (`Logan` and `logan` can't both exist) and are matched ignoring case at login; the typed capitalization is kept for display. Passwords are case-sensitive, accept any characters, are never trimmed, and are limited to 72 bytes (bcrypt's limit).
 - Every account needs a US 10-digit phone number. Email is optional, compared ignoring case, and may be shared by several accounts. Customers also have an account type (personal / business / city; stored only, for now) and an optional language (English, Spanish, or "No preference", managed by admins).
 - **Languages** (stretch, built: `/admin/languages`, `/api/admin/languages`): admins add, rename, reorder (Move up / Move down) and hide or show languages; they're never deleted. Names are 1–50 characters and unique ignoring case. A hidden language isn't offered any more, but accounts that chose it keep it: the server's `checkLanguage` accepts the account's current language, and `LanguageSelect` shows it as "(no longer offered)".
-- **Admin pages live in the navbar's "Admin" menu** (Accounts, Languages, and later the catalog editor), not as separate navbar links: the navbar is full.
+- **Catalog editor** (stretch, built: API at `/api/admin/catalog/...`; pages `/admin/catalog` categories, `/admin/catalog/:categoryId` items, `/admin/catalog/items/:itemId` one item with its details, picture, sizes and lengths): admins add, rename, reorder and hide categories, items and sizes; nothing in the catalog is ever deleted. A hidden category hides everything in it from customers, and cart lines for hidden things are unavailable. Names are unique ignoring case (items within a category, size labels within an item). Size labels fill in from the picked size codes and stay editable. Pipe items have a list of stock lengths (`item_lengths`, e.g. "100 ft roll", "300 ft roll"; edited like sizes, never deleted) that every size comes in, and the item may also be cut to length (`items.allows_custom_length`). The item page shows a Size menu, then a Length menu (the stock lengths, plus "Custom length", which shows a feet box). Hiding a length or turning off cutting makes cart lines that use it unavailable. Item pictures are optional: uploaded as the raw request body (`express.raw()`, no npm package), JPEG / PNG / WebP up to 5 MB checked by the file's first bytes, saved in `client/public/images/items/` as `item-<id>-<time>.<ext>`.
+- **Admin pages live in the navbar's "Admin" menu** (Accounts, Languages, Catalog), not as separate navbar links: the navbar is full.
 - Customers edit their own email, phone and language (`/api/profile`); employees' and admins' details are edited by an admin. Any logged-in user can change their own password: it requires the current password and logs the account out on every device, including the current one. Admins reset forgotten passwords; there is no "forgot password" flow.
 - Admins can deactivate an account (it can't log in and its data stays) or delete one (this removes all of its orders). **Both actions require a second confirmation**, enforced on the server too: the request must include `{ confirm: true }`. In React, clicking Deactivate or Delete opens one in-page confirmation dialog (HTML `<dialog>`), and only confirming in it sends the request.
 - **Admins can't deactivate, delete, or change the role of their own account.** This also guarantees there is always at least one admin.
@@ -88,7 +89,7 @@ These rules come from the original project's design doc and apply unchanged.
 **Orders:**
 - The cart is saved in the database (`cart_items`). An order copies the cart into `order_items` (variant, quantity, and custom length for cut pipe).
 - **Any logged-in user (customer, employee or admin) has a cart and can place orders.** Guests have neither.
-- A cart line holds a quantity of 1–9,999. Cut-to-length pipe needs a length in **whole feet** (no decimals); other items can't have one.
+- A cart line holds a quantity of 1–9,999. A pipe line has exactly one of a stock length (`length_id`) or a custom length in **whole feet** (no decimals, only if the item can be cut); items without lengths have neither.
 - If an admin hides an item or variant that's already in a cart, the line stays in the cart marked unavailable, and the order is refused until it's removed.
 - Customers can't edit an order after submitting it. Orders can have free-text notes, at most 500 characters.
 - Statuses: `Submitted → In Progress → Ready → Picked Up`, plus `Cancelled`. Staff move an order **one step forward or one step back** (back is for undoing a mistake). Nothing moves out of `Picked Up` or `Cancelled`. Customers can cancel only while an order is `Submitted` or `In Progress`. Staff can cancel at any status except `Picked Up`.

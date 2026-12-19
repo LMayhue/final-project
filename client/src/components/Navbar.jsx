@@ -9,7 +9,7 @@ import logoMark from "../assets/logo-mark.svg";
 // Shown at the top of every page. The links depend on who's logged in:
 //   everyone:          Catalog, Advice (the Expert Advice board), Contact
 //   employees, admins: Order Queue
-//   admins:            an "Admin" menu: Accounts, Languages
+//   admins:            an "Admin" menu: Accounts, Languages, Catalog
 //   logged-in users:   a cart icon with the number of lines in the cart, and
 //                      their name, which opens a menu: Notifications,
 //                      Settings (/profile), My Orders, Log out. A count on the
@@ -186,6 +186,7 @@ function AdminMenu() {
     >
       <NavLink to="/admin/accounts">Accounts</NavLink>
       <NavLink to="/admin/languages">Languages</NavLink>
+      <NavLink to="/admin/catalog">Catalog</NavLink>
     </NavMenu>
   );
 }
