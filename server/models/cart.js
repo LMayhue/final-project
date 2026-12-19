@@ -4,8 +4,9 @@ import pool from "../db/connection.js";
 // across devices. Every query here is limited to one user's rows.
 
 // A user's cart lines, oldest first, with the item and variant names to show.
-// available is false when an admin has hidden the variant or its item since it
-// was added: the line stays in the cart, but it can't be ordered.
+// available is false when an admin has hidden the variant, its item or its
+// category since it was added: the line stays in the cart, but it can't be
+// ordered.
 // custom_length is cast to INTEGER because lengths are whole feet (pg would
 // otherwise return the NUMERIC column as a string like "12.00").
 export async function listCart(userId) {
@@ -17,10 +18,11 @@ export async function listCart(userId) {
             item_variants.label AS variant_label,
             cart_items.quantity,
             cart_items.custom_length::INTEGER AS custom_length,
-            (items.active AND item_variants.active) AS available
+            (categories.active AND items.active AND item_variants.active) AS available
      FROM cart_items
      JOIN item_variants ON cart_items.variant_id = item_variants.id
      JOIN items ON item_variants.item_id = items.id
+     JOIN categories ON items.category_id = categories.id
      WHERE cart_items.user_id = $1
      ORDER BY cart_items.added_at, cart_items.id`,
     [userId]
@@ -29,14 +31,16 @@ export async function listCart(userId) {
 }
 
 // The facts needed to check a variant before adding it to a cart, or null if
-// the variant doesn't exist. available is false if it or its item is hidden.
+// the variant doesn't exist. available is false if it, its item or its
+// category is hidden.
 export async function findVariantForCart(variantId) {
   const result = await pool.query(
     `SELECT item_variants.id,
             item_variants.allows_custom_length,
-            (items.active AND item_variants.active) AS available
+            (categories.active AND items.active AND item_variants.active) AS available
      FROM item_variants
      JOIN items ON item_variants.item_id = items.id
+     JOIN categories ON items.category_id = categories.id
      WHERE item_variants.id = $1`,
     [variantId]
   );

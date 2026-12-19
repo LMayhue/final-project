@@ -159,10 +159,12 @@ export async function createOrderFromCart(userId, pickupDate, notes) {
     await client.query("BEGIN");
 
     const cart = await client.query(
-      `SELECT cart_items.id, (items.active AND item_variants.active) AS available
+      `SELECT cart_items.id,
+              (categories.active AND items.active AND item_variants.active) AS available
        FROM cart_items
        JOIN item_variants ON cart_items.variant_id = item_variants.id
        JOIN items ON item_variants.item_id = items.id
+       JOIN categories ON items.category_id = categories.id
        WHERE cart_items.user_id = $1
        FOR UPDATE OF cart_items`,
       [userId]
