@@ -74,7 +74,7 @@ npm run load-test-data
 
 It runs `server/test-data/catalog.sql` against the `DATABASE_URL` in your `.env`, all in one transaction, so if anything fails nothing is saved. It's safe to run more than once: rows that already exist are skipped. (You can also run the file yourself with `psql "<your DATABASE_URL>" -f server/test-data/catalog.sql`.)
 
-**Item pictures.** Items have no pictures by default; the item page shows a "No picture yet" box. To add one, put the file (JPG, PNG or WebP; square looks best) in `client/public/images/items/` and set the item's `image_file` to its name:
+**Item pictures.** Items have no pictures by default; the item page shows a "No picture yet" box. Pictures are optional. An admin can upload one in the catalog editor (JPEG, PNG or WebP, at most 5 MB; square looks best), and it's saved in `client/public/images/items/` as `item-<id>-<time>.<ext>`. You can also put a file in that folder yourself and set the item's `image_file` to its name:
 
 ```sql
 UPDATE items SET image_file = 'pvc-90-elbow.jpg' WHERE name = 'PVC 90° Elbow, Slip x Slip';
@@ -147,6 +147,12 @@ Lists come in display order, and new things go at the end of their list. Each **
 | `GET /api/admin/catalog/categories/:id` | — | `{ category, items }`: every item in it, hidden ones included: `id, name, active, sort_order, image_file, category_id, category_name, category_active, variant_count, active_variant_count`. |
 | `PATCH /api/admin/catalog/categories/:id` | any of `{ name, active }` | Renames it and/or hides or shows it. Returns `{ category }`. |
 | `POST /api/admin/catalog/categories/:id/move` | `{ direction }` | Returns `{ categories }`. |
+| `POST /api/admin/catalog/items` | `{ category_id, name }` | Adds an item. It has no sizes yet, so customers don't see it until one is added. Returns 201 `{ item }`. |
+| `GET /api/admin/catalog/items/:id` | — | `{ item, size_codes }`: the item with all its `variants` (hidden ones included: `id, item_id, label, size_code_1, size_code_2, allows_custom_length, active, sort_order, cart_count`), and every size code (`{ code, display }`, e.g. `{ code: 3, display: "1\"" }`) for the Size menus. |
+| `PATCH /api/admin/catalog/items/:id` | any of `{ name, category_id, active }` | Renames it, moves it to another category (at the end of that list), and/or hides or shows it. Its name must be free in the category it ends up in. Returns `{ item }`. |
+| `POST /api/admin/catalog/items/:id/move` | `{ direction }` | Moves it within its category. Returns `{ items }`. |
+| `PUT /api/admin/catalog/items/:id/image` | the picture file itself | Uploads the item's picture. The body isn't JSON: it's the file, sent with `Content-Type: image/jpeg`, `image/png` or `image/webp`, at most 5 MB (larger → 413). The server checks the file's first bytes to make sure it really is one of those types (anything else → 400), saves it in `client/public/images/items/` as `item-<id>-<time>.<ext>`, and deletes the item's previous uploaded picture. Returns `{ item }`. |
+| `DELETE /api/admin/catalog/items/:id/image` | — | Removes the picture (no picture → 400) and deletes the file if it was uploaded; a picture someone put in the folder by hand is left there. Returns `{ item }`. |
 
 ### Profile (`/api/profile`)
 The logged-in user's own account. These routes always act on the account in the session cookie, never on an id from the request.
@@ -319,6 +325,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `controllers/answers.js` | `/api/discussion/answers` routes (logged in): delete your own answer, upvote or take back an upvote, report. See "API reference". |
 | `controllers/adminReports.js` | `/api/admin/discussion/reports` routes (admins only): list reported or removed posts, and remove, restore or dismiss the reports on one. See "API reference". |
 | `controllers/adminCategories.js` | `/api/admin/catalog/categories` routes (admins only): list, add, rename, hide or show and move categories, and list one category's items. See "API reference". |
+| `controllers/adminItems.js` | `/api/admin/catalog/items` routes (admins only): add an item, read one with its sizes, rename, move to another category, hide or show, move up or down, and upload or remove its picture (read with `express.raw()`). See "API reference". |
 | `controllers/notifications.js` | `/api/notifications` routes for the logged-in user's own notices: list, unread count, mark one or all read. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
 | `models/catalog.js` | Read-only catalog queries for customers. Only shown categories, items and variants are returned (a hidden category hides everything in it); items with no active variants are left out. |
@@ -333,10 +340,11 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `jobs/cancelledOrderCleanup.js` | The 2-day cleanup of cancelled orders. `startCancelledOrderCleanup()` (called by `server.js`) runs `cleanUpCancelledOrders()` once at startup and then every hour; it logs which orders it deleted, and logs a database error instead of crashing the server. |
 | `middleware/auth.js` | `loadUser` (attaches the logged-in user, including role, to each request) and `requireAuth` (returns 401 if not logged in). `isStaff` (true for employees and admins) and `requireStaff` (401 if not logged in, 403 if not staff). `requireAdmin` (401 if not logged in, 403 if not an admin). |
 | `middleware/notFound.js` | `apiNotFound`: answers any `/api` URL that no route handled with a JSON 404 instead of the React page. |
-| `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
+| `middleware/errors.js` | `apiErrorHandler`: turns errors in `/api` requests (a body that isn't valid JSON, a body over 100 KB, an uploaded picture over 5 MB, anything unexpected) into `{ error }` JSON instead of Express's HTML error page. |
 | `utils/phone.js` | `normalizePhone`: turns any typed US phone format into the 10 digits stored in the database. |
 | `utils/orderRules.js` | The cancel rules shared by both order controllers: `CUSTOMER_CANCELLABLE`, `STAFF_CANCELLABLE`, and `cancelProblem` (the error message, or `null` if the order can be cancelled). |
 | `utils/postText.js` | Text limits for the Expert Advice board (`MAX_TITLE_LENGTH`, `MAX_BODY_LENGTH`, `MAX_REASON_LENGTH`, matching migration 008) and the checks `readRequiredText` and `readReason`, which each return `{ value }` (trimmed) or `{ error }`. The catalog editor uses `readRequiredText` for names too. |
+| `utils/itemImages.js` | Uploaded item pictures: `detectImageType` (JPEG, PNG or WebP, from the file's first bytes), `saveItemImage` (into `client/public/images/items/` as `item-<id>-<time>.<ext>`), `deleteUploadedImage` (only files named that way; never throws), and the limits `MAX_IMAGE_BYTES` (5 MB) and `IMAGE_TYPES`. |
 | `utils/ids.js` | `parseId`: checks that a route's `:id` is a positive whole number, so bad ids get a 400 instead of a database error. |
 | `utils/accountFields.js` | `checkEmail`, `checkPhone`, `checkLanguage`: account field checks shared by admin account management and profile editing. Each returns `{ value }` or `{ error }`. `checkLanguage` takes the account's current language too, so an account can keep a language that has since been hidden. |
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
@@ -421,6 +429,6 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 
   Each router checks one set of permissions and cancel rules, so customer and staff rules can't get mixed up.
 - **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), `GET /api/languages` (the language menu for account forms), and `/api/notifications` (reading and marking the in-site notices, a stretch feature). Notices also go to the person who asked an Expert Advice question when someone answers it.
-- **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006). This wasn't in the proposal.
+- **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006), which admins upload in the catalog editor. This wasn't in the proposal.
 - **Catalog editor routes.** The proposal lists no routes for the admin catalog editor (a stretch feature). It's at `/api/admin/catalog/categories`, `/items` and `/variants`, one router each.
 - **Expert Advice board.** A question-and-answer board (migration 008, `/api/discussion`, `/api/discussion/answers`, `/api/admin/discussion/reports`) wasn't in the proposal. Answers from business and city accounts get a "Verified expert" badge, and answers from staff get "Store staff". Answers can be upvoted, questions and answers can be reported, and admins can remove reported posts.

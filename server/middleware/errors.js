@@ -16,9 +16,13 @@ export function apiErrorHandler(err, req, res, next) {
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "The request body isn't valid JSON." });
   }
-  // Thrown by express.json() when the body is over its size limit (100 KB).
+  // Thrown by express.json() when the body is over its size limit (100 KB),
+  // and by express.raw() when an uploaded item picture is over 5 MB.
   if (err.type === "entity.too.large") {
-    return res.status(413).json({ error: "The request body is too large." });
+    const message = req.is("image/*")
+      ? "That picture is too large. Pictures can be at most 5 MB."
+      : "The request body is too large.";
+    return res.status(413).json({ error: message });
   }
 
   console.error("Unhandled API error:", err);
