@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Black poly coupling with a barbed insert end each side">
+<defs>
+<filter id="soft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="8"/></filter>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="181" x2="0" y2="219">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g6" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g7" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g8" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g9" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g10" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g11" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g12" gradientUnits="userSpaceOnUse" x1="0" y1="167" x2="0" y2="233">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g13" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#000000"/>
+<stop offset="1" stop-color="#2b3033"/>
+</linearGradient>
+</defs>
+<!-- plain white, like a store product photo -->
+<rect width="400" height="400" fill="#ffffff"/>
+<ellipse cx="200" cy="252" rx="130" ry="10" fill="#000000" opacity="0.16" filter="url(#soft)"/>
+<ellipse cx="74" cy="200" rx="5.3" ry="19" fill="url(#g1)" stroke="#0b0c0d" stroke-width="1.5"/>
+<polygon points="188,172 165.2,181 165.2,219 188,228" fill="url(#g2)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="165.2,172 142.39999999999998,181 142.39999999999998,219 165.2,228" fill="url(#g3)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="142.4,172 119.60000000000001,181 119.60000000000001,219 142.4,228" fill="url(#g4)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="119.6,172 96.8,181 96.8,219 119.6,228" fill="url(#g5)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="96.8,172 74,181 74,219 96.8,228" fill="url(#g6)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="212,172 234.8,181 234.8,219 212,228" fill="url(#g7)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="234.8,172 257.6,181 257.6,219 234.8,228" fill="url(#g8)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="257.6,172 280.40000000000003,181 280.40000000000003,219 257.6,228" fill="url(#g9)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="280.4,172 303.2,181 303.2,219 280.4,228" fill="url(#g10)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="303.2,172 326,181 326,219 303.2,228" fill="url(#g11)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="186" y="167" width="28" height="66" rx="3" fill="url(#g12)" stroke="#0b0c0d" stroke-width="1.5"/>
+<ellipse cx="326" cy="200" rx="5.3" ry="19" fill="#4a5357" stroke="#0b0c0d" stroke-width="1.5"/>
+<ellipse cx="327" cy="200" rx="3.7" ry="13.3" fill="url(#g13)"/>
+</svg>

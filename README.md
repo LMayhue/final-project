@@ -65,18 +65,18 @@ Beyond the proposal:
 
 ### Test data (optional)
 
-The migrations create empty catalog tables. To fill them with a sample catalog (6 categories, 18 items, their sizes, and stock lengths for the 4 pipe items), run this after `npm run migrate`:
+The migrations create empty catalog tables. To fill them with a sample catalog (6 categories, 18 items, their sizes, stock lengths for the 4 pipe items, and pictures of the 9 fittings), run this after `npm run migrate`:
 
 ```bash
 npm run load-test-data
 ```
 
-It runs `server/test-data/catalog.sql` against the `DATABASE_URL` in your `.env`, all in one transaction, so if anything fails nothing is saved. It's safe to run more than once: rows that already exist are skipped. (You can also run the file yourself with `psql "<your DATABASE_URL>" -f server/test-data/catalog.sql`.)
+It runs `server/test-data/catalog.sql` against the `DATABASE_URL` in your `.env`, all in one transaction, so if anything fails nothing is saved. It's safe to run more than once: rows that already exist are skipped, and a fitting that already has a picture (for example one an admin uploaded) keeps it. (You can also run the file yourself with `psql "<your DATABASE_URL>" -f server/test-data/catalog.sql`.)
 
-**Item pictures.** Items have no pictures by default; the item page shows a "No picture yet" box. Pictures are optional. An admin can upload one in the catalog editor (JPEG, PNG or WebP, at most 5 MB; square looks best), and it's saved in `client/public/images/items/` as `item-<id>-<time>.<ext>`. You can also put a file in that folder yourself and set the item's `image_file` to its name:
+**Item pictures.** Pictures are optional; an item without one shows a "No picture yet" box. The test catalog gives the 9 fittings a picture each: drawings (SVG files such as `pvc-90-elbow.svg`) in `client/public/images/items/`, made for this project. An admin can upload one in the catalog editor (JPEG, PNG or WebP, at most 5 MB; square looks best), and it's saved in `client/public/images/items/` as `item-<id>-<time>.<ext>`. You can also put a file in that folder yourself and set the item's `image_file` to its name:
 
 ```sql
-UPDATE items SET image_file = 'pvc-90-elbow.jpg' WHERE name = 'PVC 90° Elbow, Slip x Slip';
+UPDATE items SET image_file = 'pvc-pipe.jpg' WHERE name = 'PVC Pipe';
 ```
 
 **Admin account.** A new database has no admin, and only an admin can create employee and admin accounts. To create the first admin, run this after `npm run migrate`:
@@ -359,7 +359,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
 | `utils/numbers.js` | `parseWholeNumber`: checks that a request-body value (like a quantity or length) is a positive whole number. |
 | `utils/pickupDates.js` | The pickup-date rules (no Sundays; same day before noon, else the next pickup day; Sunday orders start Tuesday; at most 14 days out), in the server's local time: `earliestPickupDate`, `latestPickupDate`, `checkPickupDate`. |
-| `test-data/catalog.sql` | Optional test catalog (categories, items, variants, and pipe lengths). See "Test data" above. |
+| `test-data/catalog.sql` | Optional test catalog (categories, items, variants, pipe lengths, and the fittings' pictures). See "Test data" above. |
 | `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
@@ -399,7 +399,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `src/components/ConfirmDialog.jsx` | The in-page confirmation box (an HTML `<dialog>`) used before deactivating or deleting an account, and before deleting your own question or answer on the Expert Advice board. Esc or Cancel closes it; only its confirm button sends the request. |
 | `src/pages/` | One component per route (see "Pages" below). |
 | `src/assets/` | Images. `logo.svg` is the full logo (a copper pipe elbow around "LP", with the store name) on the Home page; `logo-mark.svg` is just the elbow and LP, in lighter colors for the dark navbar, shown there instead of the name on narrow screens. |
-| `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"). Vite serves `public/` as-is and copies it into the production build. |
+| `public/images/items/` | Item pictures, served as `/images/items/<file>` (see "Item pictures"): the test catalog's fitting drawings (`pvc-*.svg`, `poly-*.svg`) and pictures admins upload. Vite serves `public/` as-is and copies it into the production build. |
 
 #### Pages
 Links to `/login` pass the page to return to as navigation state (`<Link to="/login" state={{ from: "/items/4" }}>`), so after logging in or registering you land back where you were.

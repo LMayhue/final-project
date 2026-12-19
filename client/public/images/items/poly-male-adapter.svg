@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Black poly male adapter with a barbed insert end, a hex and a male thread">
+<defs>
+<filter id="soft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="8"/></filter>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="181" x2="0" y2="219">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="228">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g6" gradientUnits="userSpaceOnUse" x1="0" y1="167" x2="0" y2="233">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<clipPath id="g7">
+<rect x="224" y="170" width="102" height="60"/>
+</clipPath>
+<linearGradient id="g8" gradientUnits="userSpaceOnUse" x1="0" y1="170" x2="0" y2="230">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g9" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#000000"/>
+<stop offset="1" stop-color="#2b3033"/>
+</linearGradient>
+</defs>
+<!-- plain white, like a store product photo -->
+<rect width="400" height="400" fill="#ffffff"/>
+<ellipse cx="200" cy="262" rx="140" ry="10" fill="#000000" opacity="0.16" filter="url(#soft)"/>
+<ellipse cx="62" cy="200" rx="5.3" ry="19" fill="url(#g1)" stroke="#0b0c0d" stroke-width="1.5"/>
+<polygon points="168,172 141.5,181 141.5,219 168,228" fill="url(#g2)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="141.5,172 115,181 115,219 141.5,228" fill="url(#g3)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="115,172 88.5,181 88.5,219 115,228" fill="url(#g4)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="88.5,172 62,181 62,219 88.5,228" fill="url(#g5)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="166" y="167" width="14" height="66" rx="3" fill="url(#g6)" stroke="#0b0c0d" stroke-width="1.5"/>
+<rect x="180" y="156" width="44" height="22" fill="#6f787c"/>
+<rect x="180" y="178" width="44" height="44" fill="#33393c"/>
+<rect x="180" y="222" width="44" height="22" fill="#1d2123"/>
+<rect x="180" y="156" width="44" height="88" fill="none" stroke="#0b0c0d" stroke-width="1.5"/>
+<path d="M180 178 H224 M180 222 H224" stroke="#0b0c0d" stroke-width="1" opacity="0.6"/>
+<rect x="224" y="170" width="102" height="60" fill="url(#g8)"/>
+<g clip-path="url(#g7)"><path d="M216 170 L221 230 M223 170 L228 230 M230 170 L235 230 M237 170 L242 230 M244 170 L249 230 M251 170 L256 230 M258 170 L263 230 M265 170 L270 230 M272 170 L277 230 M279 170 L284 230 M286 170 L291 230 M293 170 L298 230 M300 170 L305 230 M307 170 L312 230 M314 170 L319 230 M321 170 L326 230 M328 170 L333 230 " stroke="#0c0e0f" stroke-width="2.2" opacity="0.55"/><path d="M218 170 L221 230 M225 170 L228 230 M232 170 L235 230 M239 170 L242 230 M246 170 L249 230 M253 170 L256 230 M260 170 L263 230 M267 170 L270 230 M274 170 L277 230 M281 170 L284 230 M288 170 L291 230 M295 170 L298 230 M302 170 L305 230 M309 170 L312 230 M316 170 L319 230 M323 170 L326 230 M330 170 L333 230 " stroke="#6f787c" stroke-width="1" opacity="0.5"/></g>
+<path d="M224 170 H326 M224 230 H326" stroke="#0b0c0d" stroke-width="1.5"/>
+<ellipse cx="326" cy="200" rx="8.4" ry="30" fill="#4a5357" stroke="#0b0c0d" stroke-width="1.5"/>
+<ellipse cx="327" cy="200" rx="5.2" ry="18.6" fill="url(#g9)"/>
+</svg>

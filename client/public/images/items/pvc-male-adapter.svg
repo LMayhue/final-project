@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="White PVC male adapter with a slip socket, a hex and a male thread">
+<defs>
+<filter id="soft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="8"/></filter>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="156" x2="0" y2="244">
+<stop offset="0" stop-color="#b3ada4"/>
+<stop offset="0.3" stop-color="#ffffff"/>
+<stop offset="0.55" stop-color="#eeebe6"/>
+<stop offset="0.88" stop-color="#cbc5bc"/>
+<stop offset="1" stop-color="#a59e94"/>
+</linearGradient>
+<linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="0" y1="156" x2="0" y2="244">
+<stop offset="0" stop-color="#b3ada4"/>
+<stop offset="0.3" stop-color="#ffffff"/>
+<stop offset="0.55" stop-color="#eeebe6"/>
+<stop offset="0.88" stop-color="#cbc5bc"/>
+<stop offset="1" stop-color="#a59e94"/>
+</linearGradient>
+<clipPath id="g3">
+<rect x="214" y="166" width="104" height="68"/>
+</clipPath>
+<linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="166" x2="0" y2="234">
+<stop offset="0" stop-color="#b3ada4"/>
+<stop offset="0.3" stop-color="#ffffff"/>
+<stop offset="0.55" stop-color="#eeebe6"/>
+<stop offset="0.88" stop-color="#cbc5bc"/>
+<stop offset="1" stop-color="#a59e94"/>
+</linearGradient>
+<linearGradient id="g5" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#878076"/>
+<stop offset="1" stop-color="#d2ccc3"/>
+</linearGradient>
+</defs>
+<!-- plain white, like a store product photo -->
+<rect width="400" height="400" fill="#ffffff"/>
+<ellipse cx="205" cy="264" rx="130" ry="10" fill="#000000" opacity="0.16" filter="url(#soft)"/>
+<ellipse cx="80" cy="200" rx="12.3" ry="44" fill="url(#g1)" stroke="#9a938a" stroke-width="1.5"/>
+<rect x="80" y="156" width="92" height="88" rx="3" fill="url(#g2)" stroke="#9a938a" stroke-width="1.5"/>
+<rect x="172" y="150" width="42" height="25" fill="#ffffff"/>
+<rect x="172" y="175" width="42" height="50" fill="#eeebe6"/>
+<rect x="172" y="225" width="42" height="25" fill="#cbc5bc"/>
+<rect x="172" y="150" width="42" height="100" fill="none" stroke="#9a938a" stroke-width="1.5"/>
+<path d="M172 175 H214 M172 225 H214" stroke="#9a938a" stroke-width="1" opacity="0.6"/>
+<rect x="214" y="166" width="104" height="68" fill="url(#g4)"/>
+<g clip-path="url(#g3)"><path d="M206 166 L211 234 M213 166 L218 234 M220 166 L225 234 M227 166 L232 234 M234 166 L239 234 M241 166 L246 234 M248 166 L253 234 M255 166 L260 234 M262 166 L267 234 M269 166 L274 234 M276 166 L281 234 M283 166 L288 234 M290 166 L295 234 M297 166 L302 234 M304 166 L309 234 M311 166 L316 234 M318 166 L323 234 M325 166 L330 234 " stroke="#a8a197" stroke-width="2.2" opacity="0.55"/><path d="M208 166 L211 234 M215 166 L218 234 M222 166 L225 234 M229 166 L232 234 M236 166 L239 234 M243 166 L246 234 M250 166 L253 234 M257 166 L260 234 M264 166 L267 234 M271 166 L274 234 M278 166 L281 234 M285 166 L288 234 M292 166 L295 234 M299 166 L302 234 M306 166 L309 234 M313 166 L316 234 M320 166 L323 234 M327 166 L330 234 " stroke="#ffffff" stroke-width="1" opacity="0.5"/></g>
+<path d="M214 166 H318 M214 234 H318" stroke="#9a938a" stroke-width="1.5"/>
+<ellipse cx="318" cy="200" rx="9.5" ry="34" fill="#f7f6f3" stroke="#9a938a" stroke-width="1.5"/>
+<ellipse cx="319" cy="200" rx="7.0" ry="25.2" fill="url(#g5)"/>
+</svg>
