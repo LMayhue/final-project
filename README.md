@@ -27,15 +27,14 @@ Stretch features:
 | Automatic deletion of cancelled orders 2 days after cancelling | Done | Done (the order page and cards say when) |
 | Admin management of the language list (add, rename, reorder, hide) | Done | Done (Admin menu → Languages) |
 | Notifications: in-site notices for order updates and new answers, plus SMS printed to the server console | Done | Done (the count on your name in the navbar, and the Notifications page) |
-| Catalog editor: categories, items, sizes and pictures (hide, never delete) | Done | Done (Admin menu → Catalog) |
+| Catalog editor: categories, items, sizes, pipe lengths and pictures (hide, never delete) | Done | Done (Admin menu → Catalog) |
+| Custom cut lengths for pipe (plus stock lengths like "100 ft roll") | Done | Done (the item page's Length menu) |
 
 Beyond the proposal:
 
 | Feature | Server API | React pages |
 |---|---|---|
 | Expert Advice board: questions, answers, upvotes, reports, admin removal | Done | Done |
-
-Custom cut lengths for pipe already work in the cart and orders API.
 
 ## Setup
 
@@ -66,7 +65,7 @@ Custom cut lengths for pipe already work in the cart and orders API.
 
 ### Test data (optional)
 
-The migrations create empty catalog tables. To fill them with a sample catalog (6 categories, 19 items and their sizes), run this after `npm run migrate`:
+The migrations create empty catalog tables. To fill them with a sample catalog (6 categories, 18 items, their sizes, and stock lengths for the 4 pipe items), run this after `npm run migrate`:
 
 ```bash
 npm run load-test-data
@@ -136,7 +135,7 @@ Every route returns JSON. Errors always look like `{ "error": "message" }`, with
 Only shown categories, items and sizes appear here. A hidden category hides everything in it: its page and its items' pages are 404s, and cart lines for them are marked unavailable.
 
 ### Admin catalog (`/api/admin/catalog/...`)
-Admins edit the catalog: categories, the items in them, and each item's sizes (`item_variants`, what customers pick and order). Nothing is deleted, since old orders point to items and sizes; each has `active`, and hiding one (`active: false`) takes it out of the catalog. Names are unique ignoring case (categories everywhere, items within their category, size labels within their item); categories are 1–50 characters, items and size labels 1–100. Everything here is admin only: guests get 401, other roles 403. Renaming an item or size also changes how old orders show it.
+Admins edit the catalog: categories, the items in them, each item's sizes (`item_variants`, what customers pick and order) and, for pipe, its stock lengths (`item_lengths`). Nothing is deleted, since old orders point to items, sizes and lengths; each has `active`, and hiding one (`active: false`) takes it out of the catalog. Names are unique ignoring case (categories everywhere, items within their category, size labels within their item); categories are 1–50 characters, items and size labels 1–100. Everything here is admin only: guests get 401, other roles 403. Renaming an item, size or length also changes how old orders show it.
 
 Lists come in display order, and new things go at the end of their list. Each **Move** route takes `{ direction: "up" | "down" }`, moves one place (already at that end → 400), and returns the whole list in its new order.
 
@@ -290,6 +289,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `README.md` | This file: project overview, setup, how to run, file guide. |
 | `CLAUDE.md` | Instructions for Claude Code: course requirements, business rules, code conventions, workflow. |
 | `package.json` | The project's single package file: dependencies for client and server, plus the npm scripts. |
+| `package-lock.json` | The exact package versions `npm install` installs. Created by npm; never edited by hand. |
 | `.env.example` | Template for `.env`, which holds the database URL, ports and the test admin login. `.env` itself is never committed. |
 | `.gitignore` | Files kept out of git: `node_modules/`, `.env`, the private docs, `.claude`, and build output. |
 
@@ -316,8 +316,8 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `migrations/008_expert_advice.sql` | The Expert Advice board: `questions` and `answers` (each with `removed_at` / `removed_by` for admin removal), `answer_votes` (one upvote per person per answer), and `reports` (on a question or an answer, once per person, resolved by an admin). |
 | `migrations/009_language_names.sql` | Language names, which admins can now add and rename, are unique ignoring case (an index on `LOWER(name)`) and 1–50 characters. |
 | `migrations/010_notification_links.sql` | Lets a notice link to an Expert Advice question (`notifications.question_id`, deleted with the question) as well as an order, and never to both. |
-| `migrations/012_stock_lengths.sql` | Pipe lengths: the `item_lengths` table (an item's stock lengths, like "100 ft roll" and "300 ft roll"; every size comes in each), `items.allows_custom_length` (cut to length moves from each size to the whole item), and `length_id` on cart and order lines (a line has a stock length or a custom length, never both). Also converts the old test catalog if it was loaded: the cut-to-length PVC sizes' cart and order lines move to the matching PVC Pipe size, the old "Schedule 40 PVC, Cut to Length" item is hidden, each pipe item gets the length from its old name, and the items are renamed (PVC Pipe, Poly Pipe, Sewer & Drain Pipe, Corrugated Drainpipe). |
 | `migrations/011_catalog_editing.sql` | For the catalog editor: `categories.active` (hide a category and everything in it), names unique ignoring case (categories; items within a category; size labels within an item), and length limits (categories 1–50 characters, items and size labels 1–100). |
+| `migrations/012_stock_lengths.sql` | Pipe lengths: the `item_lengths` table (an item's stock lengths, like "100 ft roll" and "300 ft roll"; every size comes in each), `items.allows_custom_length` (cut to length moves from each size to the whole item), and `length_id` on cart and order lines (a line has a stock length or a custom length, never both). Also converts the old test catalog if it was loaded: the cut-to-length PVC sizes' cart and order lines move to the matching PVC Pipe size, the old "Schedule 40 PVC, Cut to Length" item is hidden, each pipe item gets the length from its old name, and the items are renamed (PVC Pipe, Poly Pipe, Sewer & Drain Pipe, Corrugated Drainpipe). |
 | `controllers/auth.js` | `/api/auth` routes: register (always creates a personal customer account; phone required, email optional), login (refuses deactivated accounts), logout, and get current user with their role. |
 | `controllers/categories.js` | `/api/categories` routes (public): list categories, and list the orderable items in one category. |
 | `controllers/items.js` | `/api/items` route (public): one item with its active variants and lengths. |
@@ -325,7 +325,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `controllers/profile.js` | `/api/profile` routes for the logged-in user's own account (guests get 401). See "API reference". |
 | `controllers/languages.js` | `/api/languages` route (public): the active languages, for account forms. |
 | `controllers/adminLanguages.js` | `/api/admin/languages` routes (admins only): list, add, rename, hide or show, and move languages. See "API reference". |
-| `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, cut lengths and ownership. See "API reference". |
+| `controllers/cart.js` | `/api/cart` routes for the logged-in user's own cart (any role; guests get 401): view, add, change quantity, remove a line, empty. Checks quantities, lengths (a stock length or whole feet) and ownership. See "API reference". |
 | `controllers/orders.js` | `/api/orders` routes for the logged-in user's own orders (any role; guests get 401): pickup window, place an order, list and view their orders, cancel by the customer rules. Checks the pickup date and ownership. See "API reference". |
 | `controllers/staffOrders.js` | `/api/staff/orders` routes (employees and admins only): every order with customer details, change status one step at a time, cancel by the staff rules. See "API reference". |
 | `controllers/questions.js` | `/api/discussion` routes for the Expert Advice board: list and read questions (public), and ask, delete your own, answer and report (logged in). See "API reference". |
@@ -337,7 +337,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `controllers/adminLengths.js` | `/api/admin/catalog/lengths` routes (admins only): add an item's stock length, rename it, hide or show it, move it up or down. See "API reference". |
 | `controllers/notifications.js` | `/api/notifications` routes for the logged-in user's own notices: list, unread count, mark one or all read. See "API reference". |
 | `models/users.js` | Database functions for users and sessions. Expired sessions and deactivated accounts are never treated as logged in, and expired sessions are deleted whenever someone logs in. Profile: `findProfile`, `updateProfile` (writes only email, phone and language). Admin account management: `listUsers` (with role, active and search filters), `findUserForAdmin`, `createUserByAdmin` (any role, unlike `createCustomer`), `updateUserByAdmin`, `resetPassword` (new password and log out everywhere, in one transaction), `deactivateUser` (also logs out everywhere), `reactivateUser`, `deleteUser` (the foreign keys remove the account's orders, cart, sessions, notifications and Expert Advice posts). |
-| `models/catalog.js` | Read-only catalog queries for customers. Only shown categories, items and variants are returned (a hidden category hides everything in it); items with no active variants are left out. |
+| `models/catalog.js` | Read-only catalog queries for customers. Only shown categories, items, variants and lengths are returned (a hidden category hides everything in it); items with no active variants are left out. |
 | `models/adminCatalog.js` | Catalog queries for the admin editor, hidden things included: list, find, add, rename, hide or show, and move categories, items (also `moveItemToCategory`, `setItemImage`) sizes (`createVariant`, `updateVariant`, `listSizeCodes`) and lengths (`createLength`, `renameLength`, `setItemCutToLength`), plus the "name taken" checks. Moving uses one helper, `moveInList`, which swaps a row with its neighbour and renumbers `sort_order` in one transaction. |
 | `models/languages.js` | Language queries: `listActiveLanguages` and `isActiveLanguage` (hidden languages are left out; "No preference" is `language_id = NULL`, not a row). For admins: `listAllLanguages` and `findLanguage` (with `account_count`), `languageNameTaken` (ignoring case), `createLanguage` (at the bottom), `renameLanguage`, `setLanguageActive`, and `moveLanguage`, which swaps a language with its neighbour and renumbers `sort_order` 1, 2, 3… in one transaction. |
 | `models/cart.js` | Cart queries, always limited to one user's rows. Lines that can't be ordered any more (their size, item, category or length was hidden, or cutting was turned off) are kept and marked `available: false`; `CART_LINE_AVAILABLE_SQL` is that rule, shared with `models/orders.js`. |
@@ -359,7 +359,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
 | `utils/numbers.js` | `parseWholeNumber`: checks that a request-body value (like a quantity or length) is a positive whole number. |
 | `utils/pickupDates.js` | The pickup-date rules (no Sundays; same day before noon, else the next pickup day; Sunday orders start Tuesday; at most 14 days out), in the server's local time: `earliestPickupDate`, `latestPickupDate`, `checkPickupDate`. |
-| `test-data/catalog.sql` | Optional test catalog (categories, items, variants). See "Test data" above. |
+| `test-data/catalog.sql` | Optional test catalog (categories, items, variants, and pipe lengths). See "Test data" above. |
 | `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
@@ -411,7 +411,7 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 | `/catalog` | `Catalog.jsx` | Everyone | The categories. |
 | `/catalog/:categoryId` | `CategoryItems.jsx` | Everyone | The items in one category. |
 | `/items/:itemId` | `ItemDetail.jsx` | Everyone (ordering needs login) | One item's picture (or a "No picture yet" box), a **Size** menu, and a form to add it to the cart. Pipe also gets a **Length** menu: its stock lengths (e.g. "100 ft roll", "300 ft roll") and, if it can be cut, **Custom length (cut to order)**, which shows a box for whole feet. An item with just one stock length says "Comes as a …" instead. Then quantity. Guests get a link to log in. Admins also get an **Edit item** button next to the name, which opens the item in the catalog editor. |
-| `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
+| `/cart` | `Cart.jsx` | Logged in (any role) | The cart: change a line's quantity (saved when you leave the box or press Enter; invalid numbers aren't sent), remove a line, or empty the cart (asks once more). Lines an admin has hidden (or whose length was hidden, or whose item can no longer be cut) are marked unavailable and must be removed before ordering. Below it, checkout: a pickup date limited to the allowed range (Sundays refused), optional notes up to 500 characters, and Place order, which goes to the new order's page. |
 | `/orders` | `MyOrders.jsx` | Logged in (any role) | The user's own orders as cards: "Active orders" (Submitted, In Progress, Ready; soonest pickup first; Ready shows "Ready for pickup") then "Past orders" (Picked Up, Cancelled; newest first). Each card opens the order. With no orders, a link to the catalog. |
 | `/orders/:orderId` | `OrderDetail.jsx` | Logged in: customers their own orders, staff any order | One order: progress steps (Submitted → In Progress → Ready → Picked Up, or a "Cancelled on … " notice that also says when the order will be deleted), pickup date, when it was placed, the lines and notes. Staff also see the customer's username, phone (tap to call) and language, and get "Move to …" / "Back to …" buttons (Move to Picked Up asks once more, since it can't be undone). Cancel order (asks once more) for customers while Submitted or In Progress and for staff until Picked Up; a customer whose order is Ready is told to call the store. |
 | `/contact` | `Contact.jsx` | Everyone | The store's details from `utils/storeInfo.js`: a short "about" paragraph, phone (tap to call) and email, hours, address with directions and a Google Maps link, and "How we can help" topics. |
@@ -443,6 +443,7 @@ Links to `/login` pass the page to return to as navigation state (`<Link to="/lo
 
   Each router checks one set of permissions and cancel rules, so customer and staff rules can't get mixed up.
 - **Routes added.** `GET /api/orders/pickup-window` (the date range the checkout's date picker allows), `/api/profile` (profile editing and password change, a stretch feature), `GET /api/languages` (the language menu for account forms), and `/api/notifications` (reading and marking the in-site notices, a stretch feature). Notices also go to the person who asked an Expert Advice question when someone answers it.
+- **Pipe lengths.** The proposal's stretch feature is custom cut lengths. Pipe also has stock lengths (`item_lengths`, migration 012), so one item like Poly Pipe can come in 100 ft and 300 ft rolls or be cut to length, picked from one Length menu instead of separate items.
 - **Item pictures.** Items can have an optional picture (`items.image_file`, migration 006), which admins upload in the catalog editor. This wasn't in the proposal.
-- **Catalog editor routes.** The proposal lists no routes for the admin catalog editor (a stretch feature). It's at `/api/admin/catalog/categories`, `/items` and `/variants`, one router each.
+- **Catalog editor routes.** The proposal lists no routes for the admin catalog editor (a stretch feature). It's at `/api/admin/catalog/categories`, `/items`, `/variants` and `/lengths`, one router each.
 - **Expert Advice board.** A question-and-answer board (migration 008, `/api/discussion`, `/api/discussion/answers`, `/api/admin/discussion/reports`) wasn't in the proposal. Answers from business and city accounts get a "Verified expert" badge, and answers from staff get "Store staff". Answers can be upvoted, questions and answers can be reported, and admins can remove reported posts.
