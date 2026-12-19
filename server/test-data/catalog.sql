@@ -1,5 +1,6 @@
--- Test catalog data (optional). Fills categories, items and variants so the
--- catalog has something to show. Run it after `npm run migrate` (see README).
+-- Test catalog data (optional). Fills categories, items, variants, pipe
+-- lengths and fitting pictures so the catalog has something to show. Run it
+-- after `npm run migrate` (see README).
 -- Safe to run more than once: rows that already exist are skipped.
 --
 -- Size codes (from migration 002): 1 = ½", 2 = ¾", 3 = 1", 4 = 1¼", 5 = 1½",
@@ -115,3 +116,19 @@ FROM (VALUES
 ) AS v(item_name, label, sort_order)
 JOIN items ON items.name = v.item_name
 ON CONFLICT (item_id, (LOWER(label))) DO NOTHING;
+
+-- Pictures of the fittings, in client/public/images/items/. Only items with no
+-- picture get one, so a picture an admin uploaded is never replaced.
+UPDATE items SET image_file = v.image_file
+FROM (VALUES
+  ('PVC 90° Elbow, Slip x Slip',             'pvc-90-elbow.svg'),
+  ('PVC Coupling, Slip x Slip',              'pvc-coupling.svg'),
+  ('PVC Tee, Slip x Slip x Slip',            'pvc-tee.svg'),
+  ('PVC Reducing Tee, Slip x Slip x Thread', 'pvc-reducing-tee.svg'),
+  ('PVC Male Adapter, Slip x Thread',        'pvc-male-adapter.svg'),
+  ('Poly 90° Elbow, Insert x Insert',        'poly-90-elbow.svg'),
+  ('Poly Coupling, Insert x Insert',         'poly-coupling.svg'),
+  ('Poly Tee, Insert x Insert x Insert',     'poly-tee.svg'),
+  ('Poly Male Adapter, Insert x Thread',     'poly-male-adapter.svg')
+) AS v(item_name, image_file)
+WHERE items.name = v.item_name AND items.image_file IS NULL;

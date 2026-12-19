@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Black poly tee with three barbed insert ends">
+<defs>
+<filter id="soft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="8"/></filter>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="216" x2="0" y2="264">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="176" y1="0" x2="224" y2="0">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="0" y1="223" x2="0" y2="257">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="266">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="266">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g6" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="266">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g7" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="266">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g8" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="266">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g9" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="266">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g10" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="266">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g11" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="266">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g12" gradientUnits="userSpaceOnUse" x1="174" y1="0" x2="226" y2="0">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g13" gradientUnits="userSpaceOnUse" x1="174" y1="0" x2="226" y2="0">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g14" gradientUnits="userSpaceOnUse" x1="174" y1="0" x2="226" y2="0">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g15" gradientUnits="userSpaceOnUse" x1="174" y1="0" x2="226" y2="0">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g16" gradientUnits="userSpaceOnUse" x1="0" y1="209" x2="0" y2="271">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g17" gradientUnits="userSpaceOnUse" x1="0" y1="209" x2="0" y2="271">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g18" gradientUnits="userSpaceOnUse" x1="169" y1="0" x2="231" y2="0">
+<stop offset="0" stop-color="#202426"/>
+<stop offset="0.3" stop-color="#6f787c"/>
+<stop offset="0.55" stop-color="#33393c"/>
+<stop offset="0.88" stop-color="#1d2123"/>
+<stop offset="1" stop-color="#101213"/>
+</linearGradient>
+<linearGradient id="g19" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#000000"/>
+<stop offset="1" stop-color="#2b3033"/>
+</linearGradient>
+<linearGradient id="g20" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#000000"/>
+<stop offset="1" stop-color="#2b3033"/>
+</linearGradient>
+</defs>
+<!-- plain white, like a store product photo -->
+<rect width="400" height="400" fill="#ffffff"/>
+<ellipse cx="200" cy="292" rx="140" ry="10" fill="#000000" opacity="0.16" filter="url(#soft)"/>
+<rect x="150" y="216" width="100" height="48" fill="url(#g1)"/>
+<path d="M150 216 H250 M150 264 H250" stroke="#0b0c0d" stroke-width="1.5"/>
+<rect x="176" y="176" width="48" height="46" fill="url(#g2)"/>
+<path d="M176 176 V222 M224 176 V222" stroke="#0b0c0d" stroke-width="1.5"/>
+<ellipse cx="64" cy="240" rx="4.8" ry="17" fill="url(#g3)" stroke="#0b0c0d" stroke-width="1.5"/>
+<polygon points="140,214 121,223 121,257 140,266" fill="url(#g4)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="121,214 102,223 102,257 121,266" fill="url(#g5)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="102,214 83,223 83,257 102,266" fill="url(#g6)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="83,214 64,223 64,257 83,266" fill="url(#g7)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="260,214 279,223 279,257 260,266" fill="url(#g8)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="279,214 298,223 298,257 279,266" fill="url(#g9)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="298,214 317,223 317,257 298,266" fill="url(#g10)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="317,214 336,223 336,257 317,266" fill="url(#g11)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="174,166 183,147 217,147 226,166" fill="url(#g12)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="174,147 183,128 217,128 226,147" fill="url(#g13)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="174,128 183,109 217,109 226,128" fill="url(#g14)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="174,109 183,90 217,90 226,109" fill="url(#g15)" stroke="#0b0c0d" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="138" y="209" width="12" height="62" rx="3" fill="url(#g16)" stroke="#0b0c0d" stroke-width="1.5"/>
+<rect x="250" y="209" width="12" height="62" rx="3" fill="url(#g17)" stroke="#0b0c0d" stroke-width="1.5"/>
+<rect x="169" y="164" width="62" height="12" rx="3" fill="url(#g18)" stroke="#0b0c0d" stroke-width="1.5"/>
+<ellipse cx="336" cy="240" rx="4.8" ry="17" fill="#4a5357" stroke="#0b0c0d" stroke-width="1.5"/>
+<ellipse cx="337" cy="240" rx="3.3" ry="11.9" fill="url(#g19)"/>
+<ellipse cx="200" cy="90" rx="17" ry="4.8" fill="#4a5357" stroke="#0b0c0d" stroke-width="1.5"/>
+<ellipse cx="200" cy="91" rx="11.9" ry="3.3" fill="url(#g20)"/>
+</svg>

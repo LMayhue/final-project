@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="White PVC 90 degree elbow with two slip sockets">
+  <defs>
+    <!-- Shading across a round pipe: the edge, a bright highlight, then into shadow. -->
+    <linearGradient id="tubeV" gradientUnits="userSpaceOnUse" x1="115" y1="0" x2="185" y2="0">
+      <stop offset="0" stop-color="#b3ada4"/>
+      <stop offset="0.3" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#eeebe6"/>
+      <stop offset="0.88" stop-color="#cbc5bc"/>
+      <stop offset="1" stop-color="#a59e94"/>
+    </linearGradient>
+    <linearGradient id="tubeH" gradientUnits="userSpaceOnUse" x1="0" y1="305" x2="0" y2="235">
+      <stop offset="0" stop-color="#b3ada4"/>
+      <stop offset="0.3" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#eeebe6"/>
+      <stop offset="0.88" stop-color="#cbc5bc"/>
+      <stop offset="1" stop-color="#a59e94"/>
+    </linearGradient>
+    <!-- The bend: the same shading, going round the corner (inner edge at r 35, outer at r 105). -->
+    <radialGradient id="tubeBend" gradientUnits="userSpaceOnUse" cx="220" cy="200" r="105">
+      <stop offset="0.333" stop-color="#a59e94"/>
+      <stop offset="0.375" stop-color="#cbc5bc"/>
+      <stop offset="0.7" stop-color="#eeebe6"/>
+      <stop offset="0.8" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#b3ada4"/>
+    </radialGradient>
+    <linearGradient id="socketV" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="196" y2="0">
+      <stop offset="0" stop-color="#b8b2a9"/>
+      <stop offset="0.28" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f0eee9"/>
+      <stop offset="0.9" stop-color="#cec8bf"/>
+      <stop offset="1" stop-color="#a9a298"/>
+    </linearGradient>
+    <linearGradient id="socketH" gradientUnits="userSpaceOnUse" x1="0" y1="316" x2="0" y2="224">
+      <stop offset="0" stop-color="#b8b2a9"/>
+      <stop offset="0.28" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f0eee9"/>
+      <stop offset="0.9" stop-color="#cec8bf"/>
+      <stop offset="1" stop-color="#a9a298"/>
+    </linearGradient>
+    <!-- Inside of a socket: darker toward the back. -->
+    <linearGradient id="hole" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#878076"/>
+      <stop offset="1" stop-color="#d2ccc3"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-200%" width="140%" height="500%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+
+  <!-- plain white, like a store product photo -->
+  <rect width="400" height="400" fill="#ffffff"/>
+
+  <!-- the elbow, moved to sit in the middle of the picture -->
+  <g transform="translate(-23 12)">
+    <!-- soft shadow on the floor -->
+    <ellipse cx="225" cy="338" rx="118" ry="10" fill="#000000" opacity="0.16" filter="url(#soft)"/>
+
+    <!-- body: a thin edge, then the shaded straight parts, then the bend on top -->
+    <path d="M150 140 V200 A70 70 0 0 0 220 270 H280" fill="none" stroke="#9a938a" stroke-width="72"/>
+    <rect x="115" y="140" width="70" height="64" fill="url(#tubeV)"/>
+    <rect x="216" y="235" width="64" height="70" fill="url(#tubeH)"/>
+    <path d="M115 200 A105 105 0 0 0 220 305 L220 235 A35 35 0 0 1 185 200 Z" fill="url(#tubeBend)"/>
+
+    <!-- shadows the sockets cast on the pipe -->
+    <rect x="115" y="148" width="70" height="10" fill="#000000" opacity="0.08"/>
+    <rect x="262" y="235" width="10" height="70" fill="#000000" opacity="0.08"/>
+
+    <!-- top socket -->
+    <rect x="104" y="78" width="92" height="70" rx="4" fill="url(#socketV)" stroke="#9a938a" stroke-width="1.5"/>
+    <ellipse cx="150" cy="78" rx="46" ry="13" fill="#f7f6f3" stroke="#9a938a" stroke-width="1.5"/>
+    <ellipse cx="150" cy="79" rx="36" ry="9" fill="url(#hole)"/>
+
+    <!-- right socket -->
+    <rect x="272" y="224" width="70" height="92" rx="4" fill="url(#socketH)" stroke="#9a938a" stroke-width="1.5"/>
+    <ellipse cx="342" cy="270" rx="13" ry="46" fill="#f7f6f3" stroke="#9a938a" stroke-width="1.5"/>
+    <ellipse cx="343" cy="270" rx="9" ry="36" fill="url(#hole)"/>
+  </g>
+</svg>
