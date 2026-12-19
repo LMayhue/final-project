@@ -8,10 +8,12 @@ import {
   createItem,
   renameItem,
   setItemActive,
+  setItemCutToLength,
   moveItemToCategory,
   moveItem,
   setItemImage,
   listVariantsForAdmin,
+  listLengthsForAdmin,
   listSizeCodes,
 } from "../models/adminCatalog.js";
 import { parseId } from "../utils/ids.js";
@@ -28,7 +30,8 @@ const router = express.Router();
 
 // Mounted at /api/admin/catalog/items: the catalog editor's items, and their
 // pictures. Items are hidden, never deleted, since old orders point to them.
-// Their sizes have their own routes (controllers/adminVariants.js). Admin only.
+// Their sizes and stock lengths have their own routes (controllers/adminVariants.js
+// and adminLengths.js). Admin only.
 router.use(requireAdmin);
 
 // Longest item name, in characters (the same as migration 011).
@@ -99,14 +102,15 @@ router.post("/", async (req, res) => {
 });
 
 // GET /api/admin/catalog/items/:id
-// The item with every size, hidden ones included, plus the size codes for
-// the Size 1 / Size 2 menus.
+// The item with every size and stock length, hidden ones included, plus the
+// size codes for the Size 1 / Size 2 menus.
 router.get("/:id", async (req, res) => {
   try {
     const item = await findItemOrRespond(req, res);
     if (!item) return;
     const variants = await listVariantsForAdmin(item.id);
-    res.json({ item: { ...item, variants }, size_codes: await listSizeCodes() });
+    const lengths = await listLengthsForAdmin(item.id);
+    res.json({ item: { ...item, variants, lengths }, size_codes: await listSizeCodes() });
   } catch (err) {
     console.error("Get item (admin) error:", err);
     res.status(500).json({ error: "Server error." });
@@ -114,16 +118,20 @@ router.get("/:id", async (req, res) => {
 });
 
 // PATCH /api/admin/catalog/items/:id
-// Body: any of { name, category_id, active }. Renames the item, moves it to
-// another category (at the end of its list), and/or hides or shows it.
+// Body: any of { name, category_id, active, allows_custom_length }. Renames
+// the item, moves it to another category (at the end of its list), hides or
+// shows it, and/or sets whether it can be cut to length (pipe).
 // Returns { item }.
 router.patch("/:id", async (req, res) => {
   const body = req.body;
-  if (!("name" in body) && !("category_id" in body) && !("active" in body)) {
-    return res.status(400).json({ error: "Send a name, category_id or active to change." });
+  const fields = ["name", "category_id", "active", "allows_custom_length"];
+  if (!fields.some((field) => field in body)) {
+    return res.status(400).json({ error: `Send one of ${fields.join(", ")} to change.` });
   }
-  if ("active" in body && typeof body.active !== "boolean") {
-    return res.status(400).json({ error: "active must be true or false." });
+  for (const field of ["active", "allows_custom_length"]) {
+    if (field in body && typeof body[field] !== "boolean") {
+      return res.status(400).json({ error: `${field} must be true or false.` });
+    }
   }
 
   try {
@@ -153,6 +161,9 @@ router.patch("/:id", async (req, res) => {
     }
     if ("active" in body) {
       await setItemActive(item.id, body.active);
+    }
+    if ("allows_custom_length" in body) {
+      await setItemCutToLength(item.id, body.allows_custom_length);
     }
     res.json({ item: await findItemForAdmin(item.id) });
   } catch (err) {

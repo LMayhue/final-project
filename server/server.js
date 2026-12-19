@@ -27,6 +27,7 @@ import notificationsController from "./controllers/notifications.js";
 import adminCategoriesController from "./controllers/adminCategories.js";
 import adminItemsController from "./controllers/adminItems.js";
 import adminVariantsController from "./controllers/adminVariants.js";
+import adminLengthsController from "./controllers/adminLengths.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -56,10 +57,11 @@ app.use("/api/staff/orders", staffOrdersController);
 app.use("/api/languages", languagesController);
 app.use("/api/admin/users", adminUsersController);
 app.use("/api/admin/languages", adminLanguagesController);
-// The catalog editor: categories, items (with their pictures) and sizes.
+// The catalog editor: categories, items (with their pictures), sizes and lengths.
 app.use("/api/admin/catalog/categories", adminCategoriesController);
 app.use("/api/admin/catalog/items", adminItemsController);
 app.use("/api/admin/catalog/variants", adminVariantsController);
+app.use("/api/admin/catalog/lengths", adminLengthsController);
 app.use("/api/profile", profileController);
 app.use("/api/notifications", notificationsController);
 // The Expert Advice board. /api/discussion/answers comes before

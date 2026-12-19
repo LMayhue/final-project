@@ -23,8 +23,6 @@ router.use(requireAdmin);
 
 // Longest size label, in characters (the same as migration 011).
 const MAX_LABEL_LENGTH = 100;
-// Longest stock length ("20 ft stick"), in characters (migration 012).
-const MAX_STOCK_LENGTH = 50;
 
 // Checks a size code from the request body: null (no size), or one of the
 // store's size codes (a number such as 0.25 or 3). Returns { value } or { error }.
@@ -38,28 +36,10 @@ async function readSizeCode(value, label) {
   return { value };
 }
 
-// Checks a stock length from the request body: the length a size comes in,
-// such as "20 ft stick", or null / "" for none. Returns { value } or { error }.
-function readStockLength(value) {
-  if (value === null || value === undefined) {
-    return { value: null };
-  }
-  if (typeof value !== "string") {
-    return { error: "The stock length must be text, such as 20 ft stick." };
-  }
-  const trimmed = value.trim();
-  if (trimmed === "") {
-    return { value: null };
-  }
-  if (trimmed.length > MAX_STOCK_LENGTH) {
-    return { error: `The stock length can be at most ${MAX_STOCK_LENGTH} characters.` };
-  }
-  return { value: trimmed };
-}
-
 // Checks a whole size: the current values (when changing one) with the
 // request body's changes on top. Returns { value: { label, sizeCode1,
-// sizeCode2, allowsCustomLength, stockLength } } or { error, status }.
+// sizeCode2 } } or { error }. (Pipe lengths and cut to length belong to the
+// whole item: see controllers/adminLengths.js and adminItems.js.)
 //   current: the size being changed, or null when adding one
 async function checkVariant(itemId, body, current) {
   const label = readRequiredText(
@@ -86,45 +66,7 @@ async function checkVariant(itemId, body, current) {
     return { error: "Choose Size 1 before Size 2." };
   }
 
-  const allowsCustomLength =
-    "allows_custom_length" in body ? body.allows_custom_length : current?.allows_custom_length ?? false;
-  if (typeof allowsCustomLength !== "boolean") {
-    return { error: "allows_custom_length must be true or false." };
-  }
-  const stockLength = readStockLength(
-    "stock_length" in body ? body.stock_length : current?.stock_length
-  );
-  if (stockLength.error) return { error: stockLength.error };
-
-  // Cart lines for cut pipe have a length, and lines at the stock length
-  // don't. So while the size is in someone's cart, it can't stop (or start)
-  // being cut to length, and it can't lose (or gain) a stock length. Renaming
-  // the stock length ("20 ft stick" -> "21 ft stick") is fine.
-  if (current && current.cart_count > 0) {
-    const carts = `${current.cart_count} cart${current.cart_count === 1 ? "" : "s"}`;
-    if (allowsCustomLength !== current.allows_custom_length) {
-      return {
-        status: 409,
-        error: `Cut to length can't be changed while this size is in ${carts}.`,
-      };
-    }
-    if ((stockLength.value === null) !== (current.stock_length === null)) {
-      return {
-        status: 409,
-        error: `The stock length can't be added or removed while this size is in ${carts}.`,
-      };
-    }
-  }
-
-  return {
-    value: {
-      label: label.value,
-      sizeCode1: size1.value,
-      sizeCode2: size2.value,
-      allowsCustomLength,
-      stockLength: stockLength.value,
-    },
-  };
+  return { value: { label: label.value, sizeCode1: size1.value, sizeCode2: size2.value } };
 }
 
 // Finds the size named in the URL. Returns it, or sends a 400 / 404 response
@@ -144,8 +86,7 @@ async function findVariantOrRespond(req, res) {
 }
 
 // POST /api/admin/catalog/variants
-// Body: { item_id, label, size_code_1?, size_code_2?, allows_custom_length?,
-//         stock_length? }.
+// Body: { item_id, label, size_code_1?, size_code_2? }.
 // Adds a size at the end of the item's list. The label is what customers see
 // (the page fills it in from the size codes). Returns 201 { variant }.
 router.post("/", async (req, res) => {
@@ -158,7 +99,7 @@ router.post("/", async (req, res) => {
 
     const checked = await checkVariant(item.id, req.body, null);
     if (checked.error) {
-      return res.status(checked.status || 400).json({ error: checked.error });
+      return res.status(400).json({ error: checked.error });
     }
     const id = await createVariant(item.id, checked.value);
     res.status(201).json({ variant: await findVariantForAdmin(id) });
@@ -169,21 +110,13 @@ router.post("/", async (req, res) => {
 });
 
 // PATCH /api/admin/catalog/variants/:id
-// Body: any of { label, size_code_1, size_code_2, allows_custom_length,
-//         stock_length, active }.
+// Body: any of { label, size_code_1, size_code_2, active }.
 // Changes the size and/or hides it (active: false) or shows it again.
 // A new label also shows on old orders, since they point to this size.
 // Returns { variant }.
 router.patch("/:id", async (req, res) => {
   const body = req.body;
-  const fields = [
-    "label",
-    "size_code_1",
-    "size_code_2",
-    "allows_custom_length",
-    "stock_length",
-    "active",
-  ];
+  const fields = ["label", "size_code_1", "size_code_2", "active"];
   if (!fields.some((field) => field in body)) {
     return res.status(400).json({ error: `Send one of ${fields.join(", ")} to change.` });
   }
@@ -197,7 +130,7 @@ router.patch("/:id", async (req, res) => {
 
     const checked = await checkVariant(variant.item_id, body, variant);
     if (checked.error) {
-      return res.status(checked.status || 400).json({ error: checked.error });
+      return res.status(400).json({ error: checked.error });
     }
     await updateVariant(variant.id, checked.value);
     if ("active" in body) {
