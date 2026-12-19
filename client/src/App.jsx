@@ -66,7 +66,7 @@ function App() {
           {/* Admins manage the language list. */}
           <Route path="/admin/languages" element={<AdminLanguages />} />
           {/* The admin catalog editor: categories, then one category's items,
-              then one item with its sizes. */}
+              then one item with its sizes and lengths. */}
           <Route path="/admin/catalog" element={<AdminCatalog />} />
           <Route path="/admin/catalog/:categoryId" element={<AdminCatalogCategory />} />
           <Route path="/admin/catalog/items/:itemId" element={<AdminCatalogItem />} />

@@ -19,8 +19,8 @@ const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 //   Sizes:   add a size, change one, move one up or down, hide or show it.
 //   Lengths: (pipe) the stock lengths every size comes in, like sizes, and
 //            whether the item can also be cut to length.
-// Nothing is deleted, since old orders point to items, sizes and lengths. The server
-// checks everything again.
+// Nothing is deleted, since old orders point to items, sizes and lengths.
+// The server checks everything again.
 function AdminCatalogItem() {
   return (
     <AdminOnly message="Only admins can edit the catalog.">
@@ -38,8 +38,8 @@ function ItemPage() {
 
   useEffect(() => {
     let ignore = false;
-    // The item (with its sizes and the size codes), and every category for
-    // the Category menu.
+    // The item (with its sizes, lengths and the size codes), and every
+    // category for the Category menu.
     Promise.all([api(`/api/admin/catalog/items/${itemId}`), api("/api/admin/catalog/categories")])
       .then(([itemData, categoryData]) => {
         if (ignore) return;

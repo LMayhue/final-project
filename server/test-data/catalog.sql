@@ -1,6 +1,6 @@
--- Test catalog data (optional). Fills categories, items, variants, pipe
--- lengths and fitting pictures so the catalog has something to show. Run it
--- after `npm run migrate` (see README).
+-- Test catalog data. Fills categories, items, variants, pipe lengths and
+-- fitting pictures so the catalog has something to show. `npm run migrate`
+-- loads it (load-catalog.js) after the migrations, while the catalog is empty.
 -- Safe to run more than once: rows that already exist are skipped.
 --
 -- Size codes (from migration 002): 1 = ½", 2 = ¾", 3 = 1", 4 = 1¼", 5 = 1½",
