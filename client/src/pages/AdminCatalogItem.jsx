@@ -3,11 +3,13 @@ import { Link, useParams } from "react-router";
 import { api } from "../utils/api";
 import AdminOnly from "../components/AdminOnly";
 import MoveButtons from "../components/MoveButtons";
+import RenameForm from "../components/RenameForm";
 
-// The same limits the server enforces (migration 011, server/utils/itemImages.js).
+// The same limits the server enforces (migrations 011 and 012,
+// server/utils/itemImages.js).
 const MAX_ITEM_NAME = 100;
 const MAX_LABEL = 100;
-const MAX_STOCK_LENGTH = 50;
+const MAX_LENGTH_LABEL = 50;
 const MAX_PICTURE_BYTES = 5 * 1024 * 1024; // 5 MB
 const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -15,7 +17,9 @@ const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 //   Details: rename it, move it to another category, hide or show it.
 //   Picture: upload one (optional), replace it, or remove it.
 //   Sizes:   add a size, change one, move one up or down, hide or show it.
-// Nothing is deleted, since old orders point to items and sizes. The server
+//   Lengths: (pipe) the stock lengths every size comes in, like sizes, and
+//            whether the item can also be cut to length.
+// Nothing is deleted, since old orders point to items, sizes and lengths. The server
 // checks everything again.
 function AdminCatalogItem() {
   return (
@@ -61,9 +65,13 @@ function ItemPage() {
   }
   if (!item) return <p>Loading the item...</p>;
 
-  // The item routes return the item without its sizes; keep the sizes we have.
+  // The item routes return the item without its sizes and lengths; keep the
+  // ones we have.
   function updateItem(updated) {
-    setItem((current) => ({ ...updated, variants: current.variants }));
+    setItem((current) => ({ ...updated, variants: current.variants, lengths: current.lengths }));
+  }
+  function setLengths(lengths) {
+    setItem((current) => ({ ...current, lengths }));
   }
   function setVariants(variants) {
     setItem((current) => ({
@@ -92,6 +100,7 @@ function ItemPage() {
       <DetailsSection item={item} categories={categories} onSaved={updateItem} />
       <PictureSection item={item} onSaved={updateItem} />
       <SizesSection item={item} sizeCodes={sizeCodes} onChange={setVariants} />
+      <LengthsSection item={item} onChange={setLengths} onItemSaved={updateItem} />
     </div>
   );
 }
@@ -427,11 +436,7 @@ function SizesSection({ item, sizeCodes, onChange }) {
                 <div className="language-info">
                   <strong className="language-name">{variant.label}</strong>
                   {!variant.active && <span className="status-badge">Hidden</span>}
-                  {variant.allows_custom_length && <span className="status-badge">Cut to length</span>}
-                  <span className="hint">
-                    {sizeCodesText(variant)}
-                    {variant.stock_length && ` · ${variant.stock_length}`}
-                  </span>
+                  <span className="hint">{sizeCodesText(variant)}</span>
                 </div>
                 <div className="language-actions">
                   <button
@@ -487,21 +492,15 @@ function SizesSection({ item, sizeCodes, onChange }) {
 }
 
 // The add / edit form for one size: Size 1, Size 2, the label (filled in
-// from the sizes), the stock length, and Cut to length.
+// from the sizes).
 //   variant: the size being changed, or null when adding one
 function SizeForm({ item, sizeCodes, variant, onSaved, onCancel }) {
   const [code1, setCode1] = useState(variant ? variant.size_code_1 : null);
   const [code2, setCode2] = useState(variant ? variant.size_code_2 : null);
   const [label, setLabel] = useState(variant ? variant.label : "");
-  const [cutToLength, setCutToLength] = useState(variant ? variant.allows_custom_length : false);
-  const [stockLength, setStockLength] = useState(variant?.stock_length ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const idPrefix = variant ? `size-${variant.id}` : "new-size";
-  // Cart lines for cut pipe carry a length and stock-length lines don't, so
-  // Cut to length can't change while the size is in a cart, and neither can
-  // having a stock length (the server refuses both too).
-  const cutLocked = variant !== null && variant.cart_count > 0;
 
   // Picking a size fills in the label from the sizes.
   function pickSizes(newCode1, newCode2) {
@@ -522,8 +521,6 @@ function SizeForm({ item, sizeCodes, variant, onSaved, onCancel }) {
         label,
         size_code_1: code1,
         size_code_2: code2,
-        allows_custom_length: cutToLength,
-        stock_length: stockLength.trim() || null,
       };
       const data = variant
         ? await api(`/api/admin/catalog/variants/${variant.id}`, { method: "PATCH", body: fields })
@@ -570,35 +567,6 @@ function SizeForm({ item, sizeCodes, variant, onSaved, onCancel }) {
           onChange={(e) => setLabel(e.target.value)}
         />
       </div>
-      <div className="form-group">
-        <label htmlFor={`${idPrefix}-stock`}>Stock length (optional)</label>
-        <input
-          id={`${idPrefix}-stock`}
-          type="text"
-          maxLength={MAX_STOCK_LENGTH}
-          placeholder="e.g. 20 ft stick or 100 ft roll"
-          value={stockLength}
-          onChange={(e) => setStockLength(e.target.value)}
-        />
-      </div>
-      <label className="checkbox-label">
-        <input
-          type="checkbox"
-          checked={cutToLength}
-          disabled={cutLocked}
-          onChange={(e) => setCutToLength(e.target.checked)}
-        />
-        Cut to length (customers can type a length in whole feet)
-      </label>
-      <p className="hint">
-        With both, customers pick the stock length or a custom length on the item's page.
-      </p>
-      {cutLocked && (
-        <p className="hint">
-          This size is in {variant.cart_count} cart{variant.cart_count === 1 ? "" : "s"}, so Cut to
-          length can't change and the stock length can't be added or removed right now.
-        </p>
-      )}
       {variant && <p className="hint">A new label also shows on old orders.</p>}
       {error && <p className="error-message">{error}</p>}
       <div className="form-actions">
@@ -630,6 +598,201 @@ function SizeMenu({ id, sizeCodes, value, onPick, disabled }) {
         </option>
       ))}
     </select>
+  );
+}
+
+// ---------- Lengths ----------
+
+// Pipe: the stock lengths the item comes in ("100 ft roll", "300 ft roll"),
+// which every size comes in, and whether the store also cuts it to length.
+// Items not sold by length (fittings, glue) leave this empty. Customers pick
+// a size, then one of these in the item page's Length menu.
+function LengthsSection({ item, onChange, onItemSaved }) {
+  const [newLabel, setNewLabel] = useState("");
+  const [renamingId, setRenamingId] = useState(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const lengths = item.lengths;
+
+  function showResult(text) {
+    setError("");
+    setMessage(text);
+  }
+  function showError(err) {
+    setMessage("");
+    setError(err.message);
+  }
+  function replaceLength(updated) {
+    onChange(lengths.map((l) => (l.id === updated.id ? updated : l)));
+  }
+
+  async function add(e) {
+    e.preventDefault();
+    if (!newLabel.trim()) return showError(new Error("Please type a length, like 100 ft roll."));
+    setSaving(true);
+    try {
+      const data = await api("/api/admin/catalog/lengths", {
+        method: "POST",
+        body: { item_id: item.id, label: newLabel },
+      });
+      onChange([...lengths, data.length]);
+      setNewLabel("");
+      showResult(`Added ${data.length.label}.`);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function rename(length, label) {
+    // Errors are thrown to RenameForm, which shows them under its box.
+    const data = await api(`/api/admin/catalog/lengths/${length.id}`, {
+      method: "PATCH",
+      body: { label },
+    });
+    replaceLength(data.length);
+    setRenamingId(null);
+    showResult(`Renamed to ${data.length.label}.`);
+  }
+
+  async function move(length, direction) {
+    try {
+      const data = await api(`/api/admin/catalog/lengths/${length.id}/move`, {
+        method: "POST",
+        body: { direction },
+      });
+      onChange(data.lengths);
+      showResult("");
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  async function setActive(length, active) {
+    try {
+      const data = await api(`/api/admin/catalog/lengths/${length.id}`, {
+        method: "PATCH",
+        body: { active },
+      });
+      replaceLength(data.length);
+      showResult(active ? `${length.label} is shown again.` : `${length.label} is hidden.`);
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  async function setCut(allowed) {
+    try {
+      const data = await api(`/api/admin/catalog/items/${item.id}`, {
+        method: "PATCH",
+        body: { allows_custom_length: allowed },
+      });
+      onItemSaved(data.item);
+      showResult(
+        allowed
+          ? "Customers can now ask for a custom length."
+          : "Customers can no longer ask for a custom length."
+      );
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  return (
+    <section className="account-section">
+      <h3>Lengths</h3>
+      <p className="hint">
+        For pipe: the lengths every size comes in, in the order customers see them. Leave this empty
+        for things that aren't sold by length, like fittings or glue.
+      </p>
+
+      {message && <p className="success-message">{message}</p>}
+      {error && <p className="error-message">{error}</p>}
+
+      {lengths.length > 0 && (
+        <ul className="catalog-sizes">
+          {lengths.map((length, i) => (
+            <li key={length.id} className={length.active ? "language-row" : "language-row hidden-language"}>
+              <MoveButtons
+                name={length.label}
+                isFirst={i === 0}
+                isLast={i === lengths.length - 1}
+                onMove={(direction) => move(length, direction)}
+              />
+              <div className="language-info">
+                {renamingId === length.id ? (
+                  <RenameForm
+                    id={`rename-length-${length.id}`}
+                    label={`New name for ${length.label}`}
+                    value={length.label}
+                    maxLength={MAX_LENGTH_LABEL}
+                    onSave={(label) => rename(length, label)}
+                    onCancel={() => setRenamingId(null)}
+                  />
+                ) : (
+                  <>
+                    <strong className="language-name">{length.label}</strong>
+                    {!length.active && <span className="status-badge">Hidden</span>}
+                  </>
+                )}
+              </div>
+              {renamingId !== length.id && (
+                <div className="language-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-small"
+                    onClick={() => setRenamingId(length.id)}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-small"
+                    onClick={() => setActive(length, !length.active)}
+                  >
+                    {length.active ? "Hide" : "Show"}
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form className="language-add" onSubmit={add}>
+        <div className="form-group">
+          <label htmlFor="new-length">Add a length</label>
+          <div className="language-add-row">
+            <input
+              id="new-length"
+              type="text"
+              maxLength={MAX_LENGTH_LABEL}
+              placeholder="e.g. 100 ft roll or 20 ft stick"
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? "Adding..." : "Add"}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <label className="checkbox-label">
+        <input
+          type="checkbox"
+          checked={item.allows_custom_length}
+          onChange={(e) => setCut(e.target.checked)}
+        />
+        Can be cut to length (customers can type a length in whole feet)
+      </label>
+      <p className="hint">
+        A new name also shows on old orders. Hiding a length, or turning off cutting, makes cart lines
+        that use it unavailable until they're removed.
+      </p>
+    </section>
   );
 }
 
