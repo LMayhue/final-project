@@ -11,9 +11,12 @@ const MAX_QUANTITY = 9999;
 const MAX_LENGTH = 9999;
 
 // /items/:itemId: one item, its sizes (variants), and the add-to-cart form.
-// Guests can look but are asked to log in to order.
+// Guests can look but are asked to log in to order. Admins also get an
+// "Edit item" button that opens the item in the catalog editor (the editor's
+// pages and routes check the admin role themselves).
 function ItemDetail() {
   const { itemId } = useParams();
+  const { user } = useAuth();
   const { data, error, loading } = useApiData(`/api/items/${itemId}`);
 
   if (loading) return <p>Loading...</p>;
@@ -34,7 +37,14 @@ function ItemDetail() {
         <Link to="/catalog">Catalog</Link> ›{" "}
         <Link to={`/catalog/${item.category_id}`}>{item.category_name}</Link>
       </p>
-      <h2>{item.name}</h2>
+      <div className="account-heading">
+        <h2>{item.name}</h2>
+        {user?.role === "admin" && (
+          <Link to={`/admin/catalog/items/${item.id}`} className="btn btn-secondary btn-small">
+            Edit item
+          </Link>
+        )}
+      </div>
       <div className="item-detail">
         <ItemImage item={item} />
         <div className="item-detail-form">
