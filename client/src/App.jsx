@@ -20,6 +20,7 @@ import AdminReports from "./pages/AdminReports";
 import AdminLanguages from "./pages/AdminLanguages";
 import AdminCatalog from "./pages/AdminCatalog";
 import AdminCatalogCategory from "./pages/AdminCatalogCategory";
+import AdminCatalogItem from "./pages/AdminCatalogItem";
 import Notifications from "./pages/Notifications";
 import AdminAccounts from "./pages/AdminAccounts";
 import AdminAccountNew from "./pages/AdminAccountNew";
@@ -68,6 +69,7 @@ function App() {
               then one item with its sizes. */}
           <Route path="/admin/catalog" element={<AdminCatalog />} />
           <Route path="/admin/catalog/:categoryId" element={<AdminCatalogCategory />} />
+          <Route path="/admin/catalog/items/:itemId" element={<AdminCatalogItem />} />
           {/* Admins review reported Expert Advice posts. */}
           <Route path="/admin/reports" element={<AdminReports />} />
           {/* Any other URL. */}
