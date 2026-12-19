@@ -1692,6 +1692,12 @@ h2 {
   gap: 0.25rem 0.6rem;
 }
 
+/* The count next to the name lines up with it (.account-section .hint would
+   otherwise add a bottom margin). */
+.language-info .hint {
+  margin: 0;
+}
+
 .language-name {
   overflow-wrap: anywhere;
 }
@@ -1711,6 +1717,12 @@ h2 {
 /* A hidden language is greyed out. */
 .hidden-language .language-name {
   color: var(--text-muted);
+}
+
+/* Catalog editor: a category's or item's name links to its own page. */
+.catalog-link {
+  font-weight: 700;
+  color: var(--text);
 }
 
 @media (max-width: 720px) {

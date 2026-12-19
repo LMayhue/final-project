@@ -18,6 +18,7 @@ import AdviceQuestion from "./pages/AdviceQuestion";
 import AdviceAsk from "./pages/AdviceAsk";
 import AdminReports from "./pages/AdminReports";
 import AdminLanguages from "./pages/AdminLanguages";
+import AdminCatalog from "./pages/AdminCatalog";
 import Notifications from "./pages/Notifications";
 import AdminAccounts from "./pages/AdminAccounts";
 import AdminAccountNew from "./pages/AdminAccountNew";
@@ -62,6 +63,9 @@ function App() {
           <Route path="/admin/accounts/:userId" element={<AdminAccountDetail />} />
           {/* Admins manage the language list. */}
           <Route path="/admin/languages" element={<AdminLanguages />} />
+          {/* The admin catalog editor: categories, then one category's items,
+              then one item with its sizes. */}
+          <Route path="/admin/catalog" element={<AdminCatalog />} />
           {/* Admins review reported Expert Advice posts. */}
           <Route path="/admin/reports" element={<AdminReports />} />
           {/* Any other URL. */}
