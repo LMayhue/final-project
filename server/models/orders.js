@@ -125,13 +125,15 @@ export async function deleteExpiredCancelledOrders() {
 }
 
 // The lines of an order, in the order they were added to the cart.
-// custom_length is whole feet (cast for the same reason as in models/cart.js).
+// custom_length is whole feet (cast for the same reason as in models/cart.js);
+// a line without one is the size's stock_length.
 export async function listOrderItems(orderId) {
   const result = await pool.query(
     `SELECT order_items.id,
             order_items.variant_id,
             items.name AS item_name,
             item_variants.label AS variant_label,
+            item_variants.stock_length,
             order_items.quantity,
             order_items.custom_length::INTEGER AS custom_length
      FROM order_items

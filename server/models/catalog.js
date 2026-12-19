@@ -56,9 +56,11 @@ export async function findItemById(id) {
 
 // The active variants of an item: what the customer actually picks and orders.
 // label is already the text the customer sees (e.g. '1" slip x ½" thread').
+// stock_length is the length it comes in ("20 ft stick"), or null; with
+// allows_custom_length the store also cuts it to any whole number of feet.
 export async function listVariantsForItem(itemId) {
   const result = await pool.query(
-    `SELECT id, label, allows_custom_length
+    `SELECT id, label, allows_custom_length, stock_length
      FROM item_variants
      WHERE item_id = $1 AND active
      ORDER BY sort_order, label`,

@@ -39,8 +39,10 @@ router.get("/", async (req, res) => {
 // POST /api/cart
 // Body: { variant_id, quantity, custom_length? }
 // Adds a variant to the cart, or raises the quantity if the same variant at the
-// same length is already there. custom_length (whole feet) is required for
-// cut-to-length pipe and not allowed for anything else.
+// same length is already there. custom_length (whole feet) is allowed only on
+// sizes that can be cut to length. Leaving it out means the size's stock
+// length (e.g. a 20 ft stick), so it's required on a cut-to-length size that
+// has no stock length.
 // Returns the whole updated cart.
 router.post("/", async (req, res) => {
   const variantId = parseId(req.body.variant_id);
@@ -71,7 +73,7 @@ router.post("/", async (req, res) => {
     if (!variant.available) {
       return res.status(400).json({ error: "This item is no longer available." });
     }
-    if (variant.allows_custom_length && !lengthGiven) {
+    if (variant.allows_custom_length && !variant.stock_length && !lengthGiven) {
       return res
         .status(400)
         .json({ error: "Please enter a length in feet for cut pipe." });

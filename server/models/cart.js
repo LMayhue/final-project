@@ -4,6 +4,8 @@ import pool from "../db/connection.js";
 // across devices. Every query here is limited to one user's rows.
 
 // A user's cart lines, oldest first, with the item and variant names to show.
+// A line with no custom_length is the size's stock_length (e.g. a "20 ft
+// stick"); a line with one is pipe cut to that many feet.
 // available is false when an admin has hidden the variant, its item or its
 // category since it was added: the line stays in the cart, but it can't be
 // ordered.
@@ -16,6 +18,7 @@ export async function listCart(userId) {
             items.id AS item_id,
             items.name AS item_name,
             item_variants.label AS variant_label,
+            item_variants.stock_length,
             cart_items.quantity,
             cart_items.custom_length::INTEGER AS custom_length,
             (categories.active AND items.active AND item_variants.active) AS available
@@ -37,6 +40,7 @@ export async function findVariantForCart(variantId) {
   const result = await pool.query(
     `SELECT item_variants.id,
             item_variants.allows_custom_length,
+            item_variants.stock_length,
             (categories.active AND items.active AND item_variants.active) AS available
      FROM item_variants
      JOIN items ON item_variants.item_id = items.id
