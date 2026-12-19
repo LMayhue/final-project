@@ -84,6 +84,9 @@ function AddToCartForm({ item }) {
   const [variantId, setVariantId] = useState(
     item.variants.length === 1 ? item.variants[0].id : null
   );
+  // "stock" (the length it comes in, e.g. a 20 ft stick) or "custom" (cut to
+  // the number of feet typed in the box). Only used for sizes that offer both.
+  const [lengthChoice, setLengthChoice] = useState("stock");
   const [quantity, setQuantity] = useState("1");
   const [length, setLength] = useState("");
   const [error, setError] = useState("");
@@ -91,7 +94,17 @@ function AddToCartForm({ item }) {
   const [submitting, setSubmitting] = useState(false);
 
   const variant = item.variants.find((v) => v.id === variantId);
-  const needsLength = variant ? variant.allows_custom_length : false;
+  // A size can come in a stock length, be cut to length, or both (then the
+  // customer picks one in the Length menu). needsLength: show the feet box.
+  const hasStock = Boolean(variant?.stock_length);
+  const canCut = Boolean(variant?.allows_custom_length);
+  const needsLength = canCut && (!hasStock || lengthChoice === "custom");
+
+  // A new size starts at its stock length again.
+  function pickSize(id) {
+    setVariantId(id);
+    setLengthChoice("stock");
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -125,8 +138,12 @@ function AddToCartForm({ item }) {
         },
       });
       setCartCount(data.items.length);
-      const cut = needsLength ? ` cut to ${feet} ft` : "";
-      setMessage(`Added ${qty} × ${variant.label}${cut} to your cart.`);
+      const lengthText = needsLength
+        ? ` cut to ${feet} ft`
+        : hasStock
+          ? `, ${variant.stock_length}`
+          : "";
+      setMessage(`Added ${qty} × ${variant.label}${lengthText} to your cart.`);
       setQuantity("1");
       setLength("");
     } catch (err) {
@@ -145,17 +162,33 @@ function AddToCartForm({ item }) {
         <select
           id="variant"
           value={variantId ?? ""}
-          onChange={(e) => setVariantId(e.target.value ? Number(e.target.value) : null)}
+          onChange={(e) => pickSize(e.target.value ? Number(e.target.value) : null)}
         >
           {item.variants.length > 1 && <option value="">Choose a size</option>}
           {item.variants.map((v) => (
             <option key={v.id} value={v.id}>
               {v.label}
-              {v.allows_custom_length ? " (cut to length)" : ""}
+              {v.allows_custom_length && !v.stock_length ? " (cut to length)" : ""}
             </option>
           ))}
         </select>
       </div>
+
+      {/* Pipe: the stock length, cut to length, or a menu of both. */}
+      {hasStock && canCut && (
+        <div className="form-group">
+          <label htmlFor="length-choice">Length</label>
+          <select
+            id="length-choice"
+            value={lengthChoice}
+            onChange={(e) => setLengthChoice(e.target.value)}
+          >
+            <option value="stock">{variant.stock_length}</option>
+            <option value="custom">Custom length (cut to order)</option>
+          </select>
+        </div>
+      )}
+      {hasStock && !canCut && <p className="hint">Comes as a {variant.stock_length}.</p>}
 
       {user ? (
         <>
@@ -176,7 +209,8 @@ function AddToCartForm({ item }) {
             </div>
             {needsLength && (
               <div className="form-group">
-                <label htmlFor="length">Length (whole feet)</label>
+                {/* With a Length menu above, this box only needs "Feet". */}
+                <label htmlFor="length">{hasStock ? "Feet (whole numbers)" : "Length (whole feet)"}</label>
                 <input
                   id="length"
                   type="number"

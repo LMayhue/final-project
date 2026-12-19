@@ -7,6 +7,7 @@ import MoveButtons from "../components/MoveButtons";
 // The same limits the server enforces (migration 011, server/utils/itemImages.js).
 const MAX_ITEM_NAME = 100;
 const MAX_LABEL = 100;
+const MAX_STOCK_LENGTH = 50;
 const MAX_PICTURE_BYTES = 5 * 1024 * 1024; // 5 MB
 const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -427,7 +428,10 @@ function SizesSection({ item, sizeCodes, onChange }) {
                   <strong className="language-name">{variant.label}</strong>
                   {!variant.active && <span className="status-badge">Hidden</span>}
                   {variant.allows_custom_length && <span className="status-badge">Cut to length</span>}
-                  <span className="hint">{sizeCodesText(variant)}</span>
+                  <span className="hint">
+                    {sizeCodesText(variant)}
+                    {variant.stock_length && ` · ${variant.stock_length}`}
+                  </span>
                 </div>
                 <div className="language-actions">
                   <button
@@ -483,18 +487,20 @@ function SizesSection({ item, sizeCodes, onChange }) {
 }
 
 // The add / edit form for one size: Size 1, Size 2, the label (filled in
-// from the sizes), and Cut to length.
+// from the sizes), the stock length, and Cut to length.
 //   variant: the size being changed, or null when adding one
 function SizeForm({ item, sizeCodes, variant, onSaved, onCancel }) {
   const [code1, setCode1] = useState(variant ? variant.size_code_1 : null);
   const [code2, setCode2] = useState(variant ? variant.size_code_2 : null);
   const [label, setLabel] = useState(variant ? variant.label : "");
   const [cutToLength, setCutToLength] = useState(variant ? variant.allows_custom_length : false);
+  const [stockLength, setStockLength] = useState(variant?.stock_length ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const idPrefix = variant ? `size-${variant.id}` : "new-size";
-  // Cart lines for cut pipe carry a length, so this can't change while the
-  // size is in a cart (the server refuses it too).
+  // Cart lines for cut pipe carry a length and stock-length lines don't, so
+  // Cut to length can't change while the size is in a cart, and neither can
+  // having a stock length (the server refuses both too).
   const cutLocked = variant !== null && variant.cart_count > 0;
 
   // Picking a size fills in the label from the sizes.
@@ -517,6 +523,7 @@ function SizeForm({ item, sizeCodes, variant, onSaved, onCancel }) {
         size_code_1: code1,
         size_code_2: code2,
         allows_custom_length: cutToLength,
+        stock_length: stockLength.trim() || null,
       };
       const data = variant
         ? await api(`/api/admin/catalog/variants/${variant.id}`, { method: "PATCH", body: fields })
@@ -563,6 +570,17 @@ function SizeForm({ item, sizeCodes, variant, onSaved, onCancel }) {
           onChange={(e) => setLabel(e.target.value)}
         />
       </div>
+      <div className="form-group">
+        <label htmlFor={`${idPrefix}-stock`}>Stock length (optional)</label>
+        <input
+          id={`${idPrefix}-stock`}
+          type="text"
+          maxLength={MAX_STOCK_LENGTH}
+          placeholder="e.g. 20 ft stick or 100 ft roll"
+          value={stockLength}
+          onChange={(e) => setStockLength(e.target.value)}
+        />
+      </div>
       <label className="checkbox-label">
         <input
           type="checkbox"
@@ -570,12 +588,15 @@ function SizeForm({ item, sizeCodes, variant, onSaved, onCancel }) {
           disabled={cutLocked}
           onChange={(e) => setCutToLength(e.target.checked)}
         />
-        Cut to length (customers type a length in whole feet)
+        Cut to length (customers can type a length in whole feet)
       </label>
+      <p className="hint">
+        With both, customers pick the stock length or a custom length on the item's page.
+      </p>
       {cutLocked && (
         <p className="hint">
           This size is in {variant.cart_count} cart{variant.cart_count === 1 ? "" : "s"}, so Cut to
-          length can't change right now.
+          length can't change and the stock length can't be added or removed right now.
         </p>
       )}
       {variant && <p className="hint">A new label also shows on old orders.</p>}

@@ -166,7 +166,9 @@ function CartLine({ line, onSaveQuantity, onRemove, onInvalid }) {
         </Link>
         <span>
           {line.variant_label}
-          {line.custom_length && ` · cut to ${line.custom_length} ft`}
+          {line.custom_length
+            ? ` · cut to ${line.custom_length} ft`
+            : line.stock_length && ` · ${line.stock_length}`}
         </span>
         {!line.available && (
           <span className="cart-line-warning">
