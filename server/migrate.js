@@ -66,10 +66,15 @@ async function migrate() {
     console.log("All migrations applied.");
 
     // Test data, now that every table exists.
-    console.log(await loadTestCatalog(client));
-    console.log(await createFirstAdmin());
+    try {
+      console.log(await loadTestCatalog(client));
+      console.log(await createFirstAdmin());
+    } catch (err) {
+      console.error("Could not set up the test data:", err.message);
+      process.exitCode = 1;
+    }
   } catch (err) {
-    console.error("Could not set up the test data:", err.message);
+    console.error("Could not run the migrations:", err.message);
     process.exitCode = 1;
   } finally {
     client.release();
