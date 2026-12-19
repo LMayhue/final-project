@@ -1725,6 +1725,18 @@ h2 {
   color: var(--text);
 }
 
+/* An item's small picture in the catalog editor's item list (an empty box
+   when it has none). */
+.catalog-thumb {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--neutral-tint);
+}
+
 @media (max-width: 720px) {
   /* Rename and Hide/Show drop under the name on a phone. */
   .language-row {
