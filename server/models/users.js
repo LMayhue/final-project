@@ -33,23 +33,6 @@ export async function findByUsername(username) {
   return result.rows[0] || null;
 }
 
-// Emails aren't unique, so this returns every account using the email (ignoring case).
-export async function findByEmail(email) {
-  const result = await pool.query(
-    `SELECT ${PUBLIC_COLUMNS} FROM users WHERE LOWER(email) = LOWER($1) ORDER BY id`,
-    [email]
-  );
-  return result.rows;
-}
-
-export async function findById(id) {
-  const result = await pool.query(
-    `SELECT ${PUBLIC_COLUMNS} FROM users WHERE id = $1`,
-    [id]
-  );
-  return result.rows[0] || null;
-}
-
 export async function verifyPassword(password, passwordHash) {
   return bcrypt.compare(password, passwordHash);
 }

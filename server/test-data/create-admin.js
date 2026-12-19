@@ -1,19 +1,13 @@
-// Test data (optional): creates the first admin account, so someone can log in
-// and manage accounts. A fresh database has no admin, and only an admin can
-// make one, so this breaks that loop.
-//
-// Run after `npm run migrate`:
-//   npm run create-first-admin
-// (the same as `node server/test-data/create-admin.js` from the project folder)
+// Test data: creates the first admin account, so someone can log in and
+// manage accounts. A fresh database has no admin, and only an admin can make
+// one, so this breaks that loop. `npm run migrate` calls this after the
+// migrations.
 //
 // The username and password come from ADMIN_USERNAME and ADMIN_PASSWORD in
 // .env. The password is hashed with bcrypt like every other password; a
-// plain .sql file can't do that, which is why this is a script.
-// Safe to run more than once: if the username already exists, nothing changes.
+// plain .sql file can't do that, which is why this is JavaScript.
+// If the username already exists, nothing changes.
 
-// Load .env first: models/users.js needs DATABASE_URL as soon as it's imported.
-import "dotenv/config";
-import pool from "../db/connection.js";
 import { findByUsername, createUserByAdmin } from "../models/users.js";
 import { isPasswordTooLong } from "../utils/passwords.js";
 
@@ -21,24 +15,20 @@ import { isPasswordTooLong } from "../utils/passwords.js";
 // change it after logging in.
 const ADMIN_PHONE = "5555550100";
 
-async function main() {
+// Returns a message saying what it did. Missing or bad settings in .env are
+// reported, not thrown, so migrate still finishes.
+export async function createFirstAdmin() {
   const username = (process.env.ADMIN_USERNAME || "").trim();
   const password = process.env.ADMIN_PASSWORD || "";
 
   if (!username || !password) {
-    console.error("Set ADMIN_USERNAME and ADMIN_PASSWORD in .env first (see .env.example).");
-    process.exitCode = 1;
-    return;
+    return "Admin account: skipped, set ADMIN_USERNAME and ADMIN_PASSWORD in .env to create one (see .env.example).";
   }
   if (isPasswordTooLong(password)) {
-    console.error("ADMIN_PASSWORD is too long.");
-    process.exitCode = 1;
-    return;
+    return "Admin account: skipped, ADMIN_PASSWORD is longer than 72 bytes.";
   }
-
   if (await findByUsername(username)) {
-    console.log(`An account named "${username}" already exists. Nothing changed.`);
-    return;
+    return `Admin account: skipped, an account named "${username}" already exists.`;
   }
 
   const user = await createUserByAdmin({
@@ -50,15 +40,5 @@ async function main() {
     accountType: null,
     languageId: null,
   });
-  console.log(`Created admin account "${user.username}" (id ${user.id}).`);
-}
-
-try {
-  await main();
-} catch (err) {
-  console.error("Could not create the admin account:", err.message);
-  process.exitCode = 1;
-} finally {
-  // Close the database connections so the script can exit.
-  await pool.end();
+  return `Admin account: created "${user.username}" (log in with ADMIN_PASSWORD from .env).`;
 }

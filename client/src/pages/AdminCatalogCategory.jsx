@@ -11,7 +11,8 @@ const MAX_NAME = 100;
 // items, hidden ones included, in the order customers see them. Admins add an
 // item (it goes to the end), move one up or down, and hide it or show it
 // again. Each item opens its own page (/admin/catalog/items/:itemId), where
-// it's renamed, moved to another category, given a picture and given sizes.
+// it's renamed, moved to another category, and given a picture, sizes and
+// lengths.
 // The server checks all of this too.
 function AdminCatalogCategory() {
   return (

@@ -66,7 +66,7 @@ function Home() {
 }
 
 // The main buttons, by role. The first one is the most common thing that
-// role does, so it gets the primary (blue) style.
+// role does, so it gets the primary (copper) style.
 function HomeActions({ user }) {
   if (!user) {
     return (

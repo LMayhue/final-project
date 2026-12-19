@@ -1,7 +1,8 @@
 import pool from "../db/connection.js";
 
 // Catalog queries for the admin catalog editor. Unlike models/catalog.js
-// (what customers see), these include hidden categories, items and sizes.
+// (what customers see), these include hidden categories, items, sizes and
+// lengths.
 // Nothing in the catalog is ever deleted: old orders point to items and
 // variants, so admins hide them instead.
 
