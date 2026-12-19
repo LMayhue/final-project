@@ -14,11 +14,9 @@ Guidance for Claude Code when working in this repo.
 
 ```bash
 npm install
-npm run migrate      # apply new .sql files in server/migrations/
+npm run migrate      # apply new .sql files in server/migrations/, then the test data (catalog if empty, admin from .env)
 npm run server-dev   # Express on :3000, auto-restarts
 npm run client-dev   # Vite on :5173
-npm run load-test-data       # optional test data: runs server/test-data/catalog.sql (one transaction)
-npm run create-first-admin   # optional test data: admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env
 ```
 
 Open the app at **http://localhost:3000**, never at :5173. Cookies and `/api` calls only work on the Express port.
@@ -35,8 +33,7 @@ docs/                  project notes: instructions.md (assignment text, gitignor
 server/
   server.js            Express app, middleware, API route mounting, serves the SPA shell
   db/connection.js     pg pool
-  migrate.js           migration runner (records applied files in schema_migrations)
-  load-catalog.js      optional: runs test-data/catalog.sql in one transaction (`npm run load-test-data`)
+  migrate.js           migration runner (records applied files in schema_migrations), then the test data in test-data/
   migrations/          numbered .sql files: 001_..., 002_... (never edit one that's already applied; add a new one)
   controllers/         Express routers, one per resource, mounted under /api/... (a user's own orders: /api/orders; staff work on all orders: /api/staff/orders; admin-only: /api/admin/..., including the catalog editor at /api/admin/catalog/categories, /items, /variants and /lengths; the Expert Advice board: /api/discussion, /api/discussion/answers, /api/admin/discussion/reports)
   models/              all SQL lives here; controllers call model functions
@@ -44,7 +41,7 @@ server/
   jobs/                work the server runs on a timer: cancelledOrderCleanup.js (deletes orders cancelled 2+ days ago, at startup and hourly)
   middleware/          all custom middleware (auth.js: loadUser, requireAuth, isStaff, requireStaff, requireAdmin; notFound.js: apiNotFound; errors.js: apiErrorHandler)
   utils/               small helpers with no SQL: phone.js, passwords.js (72-byte limit), accountFields.js (email/phone/language checks), ids.js (parseId), numbers.js (parseWholeNumber), pickupDates.js (pickup-date rules), orderRules.js (cancel rules), itemImages.js (uploaded item pictures: type check, save, delete)
-  test-data/           optional test data run by hand, not migrations: catalog.sql (loaded by server/load-catalog.js, `npm run load-test-data`), create-admin.js (`npm run create-first-admin`; first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env)
+  test-data/           test data that migrate.js sets up after the migrations: catalog.sql (loaded by load-catalog.js, only while the catalog has no categories) and create-admin.js (first admin from ADMIN_USERNAME/ADMIN_PASSWORD in .env, unless that username exists)
   views/index.handlebars  the only server-rendered page
 client/public/images/items/  item pictures, named by items.image_file
 client/src/
@@ -63,7 +60,7 @@ The README has a guide to every file. Keep it current (see Workflow).
 
 - **SPA only.** Use client-side routing with no full-page reloads. The server must not render pages beyond the initial HTML shell.
 - **The API returns JSON** and is backed by PostgreSQL. The database must stay central to the app, not a trivial add-on.
-- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. Don't add setup steps beyond these, apart from the optional test data explained in the README (`npm run load-test-data` and `npm run create-first-admin`).
+- **Submission is a zip** that must run with exactly `npm install`, `npm run migrate`, `npm run client-dev` and `npm run server-dev`. The grader only writes `.env` first. Don't add setup steps beyond these: `npm run migrate` also loads the test catalog and creates the admin account, so the site is ready to use.
 - **`PROPOSAL.md` is the approved proposal. Never edit it.** It defines the scope: build the core features first, then the stretch features.
 - **`README.md` started from the proposal** and must be kept up to date as the project changes.
 - **The user must be able to explain all submitted code.** Prefer clear, conventional code over clever code, and explain anything non-obvious when asked.

@@ -1,8 +1,15 @@
+// Applies each new .sql file in migrations/, then sets up the test data a new
+// database needs (see test-data/): the sample catalog, if the catalog is still
+// empty, and the admin account from ADMIN_USERNAME / ADMIN_PASSWORD in .env.
+//   npm run migrate
+
 import "dotenv/config";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import pool from "./db/connection.js";
+import { loadTestCatalog } from "./test-data/load-catalog.js";
+import { createFirstAdmin } from "./test-data/create-admin.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +64,13 @@ async function migrate() {
     }
 
     console.log("All migrations applied.");
+
+    // Test data, now that every table exists.
+    console.log(await loadTestCatalog(client));
+    console.log(await createFirstAdmin());
+  } catch (err) {
+    console.error("Could not set up the test data:", err.message);
+    process.exitCode = 1;
   } finally {
     client.release();
     await pool.end();

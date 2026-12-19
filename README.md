@@ -54,24 +54,24 @@ Beyond the proposal:
    DATABASE_URL=postgres://your_user:your_password@localhost:5432/your_db
    PORT=3000
    VITE_ORIGIN=http://localhost:5173
-   ADMIN_USERNAME=AdminUser
-   ADMIN_PASSWORD=123456
+   ADMIN_USERNAME=Admin
+   ADMIN_PASSWORD=1
    ```
-   `ADMIN_USERNAME` and `ADMIN_PASSWORD` are only used by the optional admin test account (see "Test data" below).
-4. Create the tables:
+   `ADMIN_USERNAME` and `ADMIN_PASSWORD` are the admin account `npm run migrate` creates (see "Test data" below).
+4. Create the tables and the test data:
    ```bash
    npm run migrate
    ```
+   It applies every new file in `server/migrations/`, then loads the sample catalog and creates the admin account. Log in at http://localhost:3000 with `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
 
-### Test data (optional)
+### Test data
 
-The migrations create empty catalog tables. To fill them with a sample catalog (6 categories, 18 items, their sizes, stock lengths for the 4 pipe items, and pictures of the 9 fittings), run this after `npm run migrate`:
+`npm run migrate` sets up the test data after the migrations, so a new database is ready to use:
 
-```bash
-npm run load-test-data
-```
+- **Sample catalog:** 6 categories, 18 items, their sizes, stock lengths for the 4 pipe items, and pictures of the 9 fittings, from `server/test-data/catalog.sql`. It's loaded only while the catalog is empty (no categories), so later runs never touch a catalog an admin has started editing. It runs in one transaction: if anything fails, nothing is saved. (To load it into a database that already has categories, run `psql "<your DATABASE_URL>" -f server/test-data/catalog.sql`; rows that already exist are skipped, and a fitting that already has a picture keeps it.)
+- **Admin account:** see below.
 
-It runs `server/test-data/catalog.sql` against the `DATABASE_URL` in your `.env`, all in one transaction, so if anything fails nothing is saved. It's safe to run more than once: rows that already exist are skipped, and a fitting that already has a picture (for example one an admin uploaded) keeps it. (You can also run the file yourself with `psql "<your DATABASE_URL>" -f server/test-data/catalog.sql`.)
+The output says what was done or skipped, for example `Test catalog: skipped, the catalog already has categories.`
 
 **Item pictures.** Pictures are optional; an item without one shows a "No picture yet" box. The test catalog gives the 9 fittings a picture each: drawings (SVG files such as `pvc-90-elbow.svg`) in `client/public/images/items/`, made for this project. An admin can upload one in the catalog editor (JPEG, PNG or WebP, at most 5 MB; square looks best), and it's saved in `client/public/images/items/` as `item-<id>-<time>.<ext>`. You can also put a file in that folder yourself and set the item's `image_file` to its name:
 
@@ -79,13 +79,7 @@ It runs `server/test-data/catalog.sql` against the `DATABASE_URL` in your `.env`
 UPDATE items SET image_file = 'pvc-pipe.jpg' WHERE name = 'PVC Pipe';
 ```
 
-**Admin account.** A new database has no admin, and only an admin can create employee and admin accounts. To create the first admin, run this after `npm run migrate`:
-
-```bash
-npm run create-first-admin
-```
-
-It reads `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` (`AdminUser` / `123456` in `.env.example`) and creates that account as an admin with a placeholder phone number, which can be changed after logging in. If the username already exists, it changes nothing. These are test credentials: use a real password on any database other than your own.
+**Admin account.** A new database has no admin, and only an admin can create employee and admin accounts, so `npm run migrate` creates the first one. It reads `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` (`Admin` / `1` in `.env.example`) and creates that account as an admin with a placeholder phone number, which can be changed after logging in. If an account with that username already exists, it changes nothing; if the two settings are missing, it skips the admin and says so. These are test credentials: use a real password on any database other than your own.
 
 ## Running the project
 
@@ -105,9 +99,7 @@ Then open **http://localhost:3000**. Always use port 3000, not the Vite port (51
 |---|---|
 | `npm run server-dev` | Starts Express with auto-restart on file changes |
 | `npm run client-dev` | Starts the Vite dev server for React |
-| `npm run migrate` | Applies any new SQL files in `server/migrations/` |
-| `npm run load-test-data` | Optional: loads the sample catalog from `server/test-data/catalog.sql` (see "Test data") |
-| `npm run create-first-admin` | Optional: creates the admin account from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` (see "Test data") |
+| `npm run migrate` | Applies any new SQL files in `server/migrations/`, then loads the sample catalog (if the catalog is empty) and creates the admin account from `.env` (see "Test data") |
 
 > **Editing from Windows (WSL):** if the project lives in WSL and you edit files from Windows (for example VS Code opened through `\\wsl.localhost`), `npm run server-dev` may not notice the changes. Stop it (Ctrl+C) and start it again to load them.
 
@@ -290,7 +282,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `CLAUDE.md` | Instructions for Claude Code: course requirements, business rules, code conventions, workflow. |
 | `package.json` | The project's single package file: dependencies for client and server, plus the npm scripts. |
 | `package-lock.json` | The exact package versions `npm install` installs. Created by npm; never edited by hand. |
-| `.env.example` | Template for `.env`, which holds the database URL, ports and the test admin login. `.env` itself is never committed. |
+| `.env.example` | Template for `.env`, which holds the database URL, ports and the admin login `npm run migrate` creates. `.env` itself is never committed. |
 | `.gitignore` | Files kept out of git: `node_modules/`, `.env`, the private docs, `.claude`, and build output. |
 
 ### Docs (`docs/`)
@@ -304,8 +296,7 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 |---|---|
 | `server.js` | Creates the Express app, adds middleware, mounts the API routes, serves the Handlebars page that loads React, and starts the hourly cleanup of cancelled orders (`jobs/cancelledOrderCleanup.js`). |
 | `db/connection.js` | PostgreSQL connection pool. `DATE` columns come back as plain `"YYYY-MM-DD"` strings so they never shift by a day. |
-| `migrate.js` | Migration runner. Applies each new `.sql` file in `migrations/` once, in order, and records it in a `schema_migrations` table. |
-| `load-catalog.js` | Optional script (`npm run load-test-data`) that runs `test-data/catalog.sql` against the database in `.env`, in one transaction. |
+| `migrate.js` | Migration runner (`npm run migrate`). Applies each new `.sql` file in `migrations/` once, in order, and records it in a `schema_migrations` table. Then sets up the test data: `test-data/load-catalog.js` and `test-data/create-admin.js`. |
 | `migrations/001_languages_users_sessions.sql` | `languages` (seeded with English and Spanish), `users` (role: customer, employee or admin; required phone, optional email, account type, language), and `sessions`. |
 | `migrations/002_catalog.sql` | `size_codes` (seeded with the code → inch table), `categories`, `items`, and `item_variants`. |
 | `migrations/003_cart_orders.sql` | `cart_items`, `orders` (status, pickup date, cancellation), and `order_items`. |
@@ -359,8 +350,9 @@ A refused change (a bad status, someone else's order) sends nothing, and a failu
 | `utils/passwords.js` | The 72-byte password limit (bcrypt's limit), shared by registration, login and admin password resets: `MAX_PASSWORD_BYTES`, `isPasswordTooLong`. |
 | `utils/numbers.js` | `parseWholeNumber`: checks that a request-body value (like a quantity or length) is a positive whole number. |
 | `utils/pickupDates.js` | The pickup-date rules (no Sundays; same day before noon, else the next pickup day; Sunday orders start Tuesday; at most 14 days out), in the server's local time: `earliestPickupDate`, `latestPickupDate`, `checkPickupDate`. |
-| `test-data/catalog.sql` | Optional test catalog (categories, items, variants, pipe lengths, and the fittings' pictures). See "Test data" above. |
-| `test-data/create-admin.js` | Optional script (`npm run create-first-admin`) that creates the first admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`. See "Test data" above. |
+| `test-data/catalog.sql` | The test catalog (categories, items, variants, pipe lengths, and the fittings' pictures). See "Test data" above. |
+| `test-data/load-catalog.js` | `loadTestCatalog`, called by `migrate.js`: runs `catalog.sql` in one transaction, only if the catalog has no categories yet. |
+| `test-data/create-admin.js` | `createFirstAdmin`, called by `migrate.js`: creates the admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`, unless that username is taken. See "Test data" above. |
 | `views/index.handlebars` | The only server-rendered page; it loads the React app. |
 
 ### Client (`client/`)
